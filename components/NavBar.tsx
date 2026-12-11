@@ -64,7 +64,7 @@ const navItems: NavItem[] = [
   },
  
   { title: "Contact us", dropdown: false, href: "/contact-us" },
-  // { title: "Conference", dropdown: false, href: "/conference" },
+  { title: "Conference", dropdown: false, href: "/conference" },
 ]
 
 // function DatesMarquee({ onKnowMore }: { onKnowMore: () => void }) {
