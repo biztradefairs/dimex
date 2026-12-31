@@ -307,14 +307,16 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                         )}
                                     </div>
 
-                                    {/* Quick Info - Pavilion and Hall */}
+                                    {/* Quick Info - Location and Hall */}
                                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
+                                        {company.location && (
+                                            <div className="flex items-center gap-2">
+                                                <MapPin size={18} className="text-gray-500 flex-shrink-0" />
+                                                <span className="text-gray-700 truncate">{company.location}</span>
+                                            </div>
+                                        )}
                                         <div className="flex items-center gap-2">
                                             <Building size={18} className="text-gray-500 flex-shrink-0" />
-                                            <span className="text-gray-700 truncate">{company.pavilion}</span>
-                                        </div>
-                                        <div className="flex items-center gap-2">
-                                            <MapPin size={18} className="text-gray-500 flex-shrink-0" />
                                             <span className="text-gray-700">
                                                 {company.hall || 'Not specified'}
                                             </span>
@@ -423,15 +425,6 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                     <h3 className="text-lg font-semibold text-gray-900 mb-4">Location Details</h3>
                                     <ul className="space-y-3">
                                         <li className="flex items-center gap-3">
-                                            <div className="w-10 h-10 bg-[#E8F1F8] rounded-lg flex items-center justify-center flex-shrink-0">
-                                                <MapPin size={20} className="text-[#004A96]" />
-                                            </div>
-                                            <div>
-                                                <p className="text-sm text-gray-500">Pavilion</p>
-                                                <p className="font-medium text-gray-900">{company.pavilion}</p>
-                                            </div>
-                                        </li>
-                                        <li className="flex items-center gap-3">
                                             <div className="w-10 h-10 bg-green-50 rounded-lg flex items-center justify-center flex-shrink-0">
                                                 <Building size={20} className="text-green-600" />
                                             </div>
@@ -449,6 +442,17 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                                 <p className="font-medium text-gray-900">{company.standNumber}</p>
                                             </div>
                                         </li>
+                                        {company.location && (
+                                            <li className="flex items-center gap-3">
+                                                <div className="w-10 h-10 bg-[#E8F1F8] rounded-lg flex items-center justify-center flex-shrink-0">
+                                                    <MapPin size={20} className="text-[#004A96]" />
+                                                </div>
+                                                <div>
+                                                    <p className="text-sm text-gray-500">Location</p>
+                                                    <p className="font-medium text-gray-900">{company.location}</p>
+                                                </div>
+                                            </li>
+                                        )}
                                         {company.fullAddress && (
                                             <li className="flex items-start gap-3 pt-2 border-t mt-2">
                                                 <div className="w-10 h-10 bg-orange-50 rounded-lg flex items-center justify-center flex-shrink-0 mt-1">

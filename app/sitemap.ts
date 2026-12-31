@@ -40,7 +40,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     entries.push({ url: SITE_URL + '/partner/' + partner.slug });
   }
   for (const company of await fetchIndexableExhibitors()) {
-    entries.push({ url: SITE_URL + '/exhibition-directory/' + company.id });
+    entries.push({ url: SITE_URL + '/exhibition-directory/' + company.slug });
   }
 
   // Read every published-blog page. Cached reads retain their last successful data;

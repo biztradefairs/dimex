@@ -10,42 +10,20 @@ interface VisitorRegistrationFormProps {
   companyName?: string // This will come from the exhibitor
 }
 
-const COUNTRIES = [
-  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Argentina',
-  'Armenia', 'Australia', 'Austria', 'Azerbaijan', 'Bahrain', 'Bangladesh',
-  'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan', 'Bolivia',
-  'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria',
-  'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Chile',
-  'China', 'Colombia', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus',
-  'Czechia', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic',
-  'DR Congo', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea',
-  'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland',
-  'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece',
-  'Guatemala', 'Guinea', 'Guyana', 'Haiti', 'Honduras', 'Hungary',
-  'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel',
-  'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kuwait',
-  'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia',
-  'Libya', 'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar',
-  'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Mauritania',
-  'Mauritius', 'Mexico', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro',
-  'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nepal', 'Netherlands',
-  'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea',
-  'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Panama',
-  'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland',
-  'Portugal', 'Qatar', 'Republic of the Congo', 'Romania', 'Russia',
-  'Rwanda', 'Samoa', 'San Marino', 'Saudi Arabia', 'Senegal', 'Serbia',
-  'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia',
-  'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain',
-  'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria',
-  'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Timor-Leste', 'Togo',
-  'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan',
-  'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom',
-  'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu', 'Vatican City',
-  'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe',
-]
+const COUNTRIES_API = 'https://countriesnow.space/api/v0.1/countries/positions';
+const STATES_API = 'https://countriesnow.space/api/v0.1/countries/states';
+const CITIES_API = 'https://countriesnow.space/api/v0.1/countries/state/cities';
 
 // API Base URL
-const API_BASE_URL = 'https://diemex-backend.onrender.com/api';
+function getApiBaseUrl() {
+  const raw = (
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'https://diemex-backend.onrender.com/api'
+  ).replace(/\/$/, '');
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
+const API_BASE_URL = getApiBaseUrl();
 
 export default function VisitorRegistrationForm({
   isOpen,
@@ -64,11 +42,125 @@ export default function VisitorRegistrationForm({
     country: '',
     state: '',
     city: '',
-    pinCode: '',
     email: '',
     mobile: '',
   })
   const [otp, setOtp] = useState('')
+  const [countries, setCountries] = useState<string[]>([])
+  const [states, setStates] = useState<string[]>([])
+  const [cities, setCities] = useState<string[]>([])
+  const [loadingCountries, setLoadingCountries] = useState(false)
+  const [loadingStates, setLoadingStates] = useState(false)
+  const [loadingCities, setLoadingCities] = useState(false)
+  const [countriesFailed, setCountriesFailed] = useState(false)
+  const [statesFailed, setStatesFailed] = useState(false)
+  const [citiesFailed, setCitiesFailed] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || countries.length > 0) return
+    let active = true
+    setLoadingCountries(true)
+    setCountriesFailed(false)
+    fetch(COUNTRIES_API)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return
+        if (!json?.error && Array.isArray(json?.data)) {
+          const names = json.data
+            .map((item: { name?: string }) => item.name)
+            .filter((n: unknown): n is string => typeof n === 'string' && n.trim().length > 0)
+            .sort((a: string, b: string) => a.localeCompare(b))
+          setCountries(names)
+        } else {
+          setCountriesFailed(true)
+        }
+      })
+      .catch(() => {
+        if (active) setCountriesFailed(true)
+      })
+      .finally(() => {
+        if (active) setLoadingCountries(false)
+      })
+    return () => { active = false }
+  }, [isOpen, countries.length])
+
+  useEffect(() => {
+    if (!formData.country) {
+      setStates([])
+      setCities([])
+      return
+    }
+    let active = true
+    setLoadingStates(true)
+    setStatesFailed(false)
+    fetch(STATES_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country: formData.country }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return
+        if (!json?.error && Array.isArray(json?.data?.states)) {
+          const names = json.data.states
+            .map((s: { name?: string }) => s.name)
+            .filter((n: unknown): n is string => typeof n === 'string' && n.trim().length > 0)
+            .sort((a: string, b: string) => a.localeCompare(b))
+          setStates(names)
+        } else {
+          setStates([])
+          setStatesFailed(true)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setStates([])
+          setStatesFailed(true)
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingStates(false)
+      })
+    return () => { active = false }
+  }, [formData.country])
+
+  useEffect(() => {
+    if (!formData.country || !formData.state) {
+      setCities([])
+      return
+    }
+    let active = true
+    setLoadingCities(true)
+    setCitiesFailed(false)
+    fetch(CITIES_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country: formData.country, state: formData.state }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return
+        if (!json?.error && Array.isArray(json?.data)) {
+          const names = json.data
+            .filter((n: unknown): n is string => typeof n === 'string' && n.trim().length > 0)
+            .sort((a: string, b: string) => a.localeCompare(b))
+          setCities(names)
+        } else {
+          setCities([])
+          setCitiesFailed(true)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCities([])
+          setCitiesFailed(true)
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingCities(false)
+      })
+    return () => { active = false }
+  }, [formData.country, formData.state])
 
   // Reset form when modal closes
   useEffect(() => {
@@ -82,7 +174,6 @@ export default function VisitorRegistrationForm({
           country: '',
           state: '',
           city: '',
-          pinCode: '',
           email: '',
           mobile: '',
         })
@@ -114,12 +205,6 @@ export default function VisitorRegistrationForm({
     const mobileRegex = /^\d{10}$/
     if (!mobileRegex.test(formData.mobile)) {
       setError('Please enter a valid 10-digit mobile number')
-      return false
-    }
-
-    // Pin code validation
-    if (formData.pinCode.length < 4) {
-      setError('Please enter a valid pin code')
       return false
     }
 
@@ -381,27 +466,46 @@ export default function VisitorRegistrationForm({
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
                 {/* Country */}
                 <div>
                   <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
                     Country <span className="text-red-500">*</span>
                   </label>
-                  <select
-                    name="country"
-                    value={formData.country}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent appearance-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
-                  >
-                    <option value="">Select Country</option>
-                    {COUNTRIES.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </select>
+                  {countriesFailed ? (
+                    <input
+                      type="text"
+                      name="country"
+                      value={formData.country}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, country: e.target.value, state: '', city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      placeholder="Enter country"
+                    />
+                  ) : (
+                    <select
+                      name="country"
+                      value={formData.country}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, country: e.target.value, state: '', city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading || loadingCountries}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    >
+                      <option value="">{loadingCountries ? 'Loading countries...' : 'Select Country'}</option>
+                      {countries.map((country) => (
+                        <option key={country} value={country}>
+                          {country}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 {/* State */}
@@ -409,53 +513,87 @@ export default function VisitorRegistrationForm({
                   <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
                     State <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Enter state"
-                  />
+                  {statesFailed || (formData.country && !loadingStates && states.length === 0) ? (
+                    <input
+                      type="text"
+                      name="state"
+                      value={formData.state}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, state: e.target.value, city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading || !formData.country}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      placeholder={formData.country ? 'Enter state' : 'Select country first'}
+                    />
+                  ) : (
+                    <select
+                      name="state"
+                      value={formData.state}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, state: e.target.value, city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading || !formData.country || loadingStates}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    >
+                      <option value="">
+                        {!formData.country
+                          ? 'Select country first'
+                          : loadingStates
+                            ? 'Loading states...'
+                            : 'Select State'}
+                      </option>
+                      {states.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
                 {/* City */}
                 <div>
                   <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
                     City <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="city"
-                    value={formData.city}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Enter city"
-                  />
-                </div>
-
-                {/* Pin Code */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
-                    Pin Code / Zip Code <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="pinCode"
-                    value={formData.pinCode}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    maxLength={10}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Enter pin code"
-                  />
+                  {citiesFailed || (formData.state && !loadingCities && cities.length === 0) ? (
+                    <input
+                      type="text"
+                      name="city"
+                      value={formData.city}
+                      onChange={handleInputChange}
+                      required
+                      disabled={loading || !formData.state}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      placeholder={formData.state ? 'Enter city' : 'Select state first'}
+                    />
+                  ) : (
+                    <select
+                      name="city"
+                      value={formData.city}
+                      onChange={handleInputChange}
+                      required
+                      disabled={loading || !formData.state || loadingCities}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    >
+                      <option value="">
+                        {!formData.state
+                          ? 'Select state first'
+                          : loadingCities
+                            ? 'Loading cities...'
+                            : 'Select City'}
+                      </option>
+                      {cities.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
 

@@ -3,6 +3,9 @@
 // Define the Metadata interface
 interface Metadata {
   address_country?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   address?: {
     country?: string;
     countryCode?: string;
@@ -24,6 +27,7 @@ interface Metadata {
   };
   shortName?: string;
   short_name?: string;
+  slug?: string;
   pavilion?: string;
   logoUrl?: string;
   about?: string;
@@ -42,9 +46,20 @@ interface Metadata {
   };
 }
 
+export function toCompanySlug(name: string, fallbackId?: string): string {
+  const slug = (name || '')
+    .toLowerCase()
+    .trim()
+    .replace(/&/g, ' and ')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+  return slug || fallbackId || '';
+}
+
 export interface ExhibitionCompany {
   [x: string]: any;
   id: string;
+  slug: string;
   name: string;        // This is the exhibitor/person name
   company: string;     // This is the actual company name
   shortName?: string;
@@ -52,6 +67,9 @@ export interface ExhibitionCompany {
   hall?: string;
   standNumber: string;
   country: string;
+  state?: string;
+  city?: string;
+  location?: string;
   countryCode?: string;
   fullAddress?: string;
   sector: string[];
@@ -192,6 +210,9 @@ export interface ExhibitionCompanyRecord {
   sector?: string | string[] | null;
   logoUrl?: string;
   country?: string;
+  state?: string;
+  city?: string;
+  address?: string;
   countryCode?: string;
   hall?: string;
   shortName?: string;
@@ -231,21 +252,26 @@ export function mapExhibitionCompany(exhibitor: ExhibitionCompanyRecord): Exhibi
   // Get logo URL
   const logoUrl = metadata?.logoUrl || exhibitor.logoUrl || '';
 
-  // Get country
+  // Get country, state, city
   let country = 'Not specified';
   if (metadata.address_country) {
     country = metadata.address_country;
   } else if (metadata.address?.country) {
     country = metadata.address.country;
+  } else if (metadata.country) {
+    country = metadata.country;
   } else if (exhibitor.country) {
     country = exhibitor.country;
   }
 
+  const city = metadata.address_city || metadata.address?.city || metadata.city || exhibitor.city || '';
+  const state = metadata.address_state || metadata.address?.state || metadata.state || exhibitor.state || '';
+  const locationParts = [city, state, country].filter(part => part && part !== 'Not specified');
+  const location = locationParts.join(', ');
+
   // Get full address
   let fullAddress = '';
-  const street = metadata.address_street || metadata.address?.street || '';
-  const city = metadata.address_city || metadata.address?.city || '';
-  const state = metadata.address_state || metadata.address?.state || '';
+  const street = exhibitor.address || metadata.address_street || metadata.address?.street || '';
   const postalCode = metadata.address_postal_code || metadata.address?.postalCode || '';
   const addressCountry = country;
 
@@ -321,15 +347,24 @@ export function mapExhibitionCompany(exhibitor: ExhibitionCompanyRecord): Exhibi
     alternatePhone: metadata.contactPerson?.alternatePhone || ''
   };
 
+  const companyName = exhibitor.company || exhibitor.name || 'Unknown Company';
+  const slug = (typeof metadata.slug === 'string' && metadata.slug.trim())
+    ? metadata.slug.trim()
+    : toCompanySlug(companyName, exhibitor.id);
+
   return {
     id: exhibitor.id,
+    slug: slug,
     name: exhibitor.name || 'Unknown',  // Person's name
-    company: exhibitor.company || exhibitor.name || 'Unknown Company',  // Actual company name
+    company: companyName,  // Actual company name
     shortName: shortName,
     pavilion: pavilion,
     hall: hall,
     standNumber: exhibitor.boothNumber || exhibitor.booth || 'Not assigned',
     country: country,
+    state: state,
+    city: city,
+    location: location,
     countryCode: countryCode,
     fullAddress: fullAddress,
     sector: sectorArray.length > 0 ? sectorArray : ['General'],
@@ -531,6 +566,7 @@ function getMockCompanies(page: number, limit: number): { companies: ExhibitionC
   const mockCompanies: ExhibitionCompany[] = [
     {
       id: '1',
+      slug: 'aow-logistics',
       name: 'John Doe',
       company: 'Aow Logistics',
       shortName: 'AOW',

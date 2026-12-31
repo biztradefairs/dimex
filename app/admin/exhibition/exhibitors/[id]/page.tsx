@@ -143,6 +143,9 @@ export default function ExhibitorDetailsPage() {
     stallCost: exhibitor.stallCost,
     discount: exhibitor.discount,
     gstPercent: exhibitor.gstPercent,
+    amountPaid: exhibitor.amountPaid,
+    paymentDate: exhibitor.paymentDate,
+    remainingDueDate: exhibitor.remainingDueDate,
     paymentPhases: exhibitor.paymentPhases,
   }, exhibitor.stallDetails || {});
 
@@ -278,6 +281,28 @@ export default function ExhibitorDetailsPage() {
                       {exhibitor.sector || "Not specified"}
                     </p>
                   </div>
+
+                  {(exhibitor.city || exhibitor.state || exhibitor.country) && (
+                    <div>
+                      <div className="flex items-center gap-2 text-gray-600 mb-2">
+                        <MapPin className="h-4 w-4" />
+                        <span className="text-sm font-medium">Location</span>
+                      </div>
+                      <p className="text-lg font-medium">
+                        {[exhibitor.city, exhibitor.state, exhibitor.country].filter(Boolean).join(", ")}
+                      </p>
+                    </div>
+                  )}
+
+                  {exhibitor.address && (
+                    <div className="md:col-span-2">
+                      <div className="flex items-center gap-2 text-gray-600 mb-2">
+                        <MapPin className="h-4 w-4" />
+                        <span className="text-sm font-medium">Full Address</span>
+                      </div>
+                      <p className="text-gray-800">{exhibitor.address}</p>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -378,19 +403,27 @@ export default function ExhibitorDetailsPage() {
                   <p className="mt-1 font-bold text-blue-800">{formatINR(payment.finalAmount)}</p>
                 </div>
               </div>
-              <div className="space-y-3">
-                {payment.paymentPhases.map((phase) => (
-                  <div key={phase.phase} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-100 px-4 py-3">
-                    <div>
-                      <p className="text-sm font-medium text-gray-900">{phase.label || `Payment ${phase.phase}`}</p>
-                      <p className="text-xs text-gray-500">{phase.percent}% · {formatPhaseDate(phase.dueDate)}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm font-semibold">{formatINR(phase.amount)}</p>
-                      <p className="text-xs capitalize text-gray-500">{phase.status || 'pending'}</p>
-                    </div>
-                  </div>
-                ))}
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="rounded-lg bg-green-50 p-4">
+                  <p className="text-xs text-green-700">Amount Paid</p>
+                  <p className="mt-1 font-semibold text-green-800">{formatINR(payment.amountPaid)}</p>
+                </div>
+                <div className="rounded-lg bg-slate-50 p-4">
+                  <p className="text-xs text-gray-500">Date of Payment</p>
+                  <p className="mt-1 font-semibold text-gray-900">
+                    {payment.paymentDate ? formatPhaseDate(payment.paymentDate) : "Not set"}
+                  </p>
+                </div>
+                <div className="rounded-lg bg-amber-50 p-4">
+                  <p className="text-xs text-amber-700">Remaining Amount</p>
+                  <p className="mt-1 font-semibold text-amber-800">{formatINR(payment.remainingAmount)}</p>
+                </div>
+                <div className="rounded-lg bg-slate-50 p-4">
+                  <p className="text-xs text-gray-500">Remaining Due Date</p>
+                  <p className="mt-1 font-semibold text-gray-900">
+                    {payment.remainingDueDate ? formatPhaseDate(payment.remainingDueDate) : "Not set"}
+                  </p>
+                </div>
               </div>
             </div>
           </div>

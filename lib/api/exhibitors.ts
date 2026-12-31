@@ -111,6 +111,9 @@ export interface Exhibitor {
   sector: string;
 
   address?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   website?: string;
 
   booth: string;
@@ -139,6 +142,10 @@ export interface Exhibitor {
     gstAmount?: number;
     afterDiscount?: number;
     finalAmount?: number;
+    amountPaid?: number;
+    paymentDate?: string;
+    remainingAmount?: number;
+    remainingDueDate?: string;
     paymentPhases?: Array<{
       phase: number;
       label?: string;
@@ -153,6 +160,10 @@ export interface Exhibitor {
   discount?: number;
   gstAmount?: number;
   finalAmount?: number;
+  amountPaid?: number;
+  paymentDate?: string;
+  remainingAmount?: number;
+  remainingDueDate?: string;
   paymentPhases?: Array<{
     phase: number;
     label?: string;
@@ -170,12 +181,16 @@ export interface ExhibitorStats {
 }
 
 export interface CreateExhibitorData {
-  metadata?: { logoUrl?: string; logoPublicId?: string };
+  metadata?: { logoUrl?: string; logoPublicId?: string; country?: string; state?: string; city?: string };
   name: string;
   email: string;
   phone: string;
   company: string;
   sector: string;
+  address?: string;
+  country?: string;
+  state?: string;
+  city?: string;
   boothNumber: string;
   password: string;
   status: string;
@@ -188,6 +203,10 @@ export interface CreateExhibitorData {
   stallCost?: number | string;
   gstPercent?: number | string;
   discount?: number | string;
+  amountPaid?: number | string;
+  paymentDate?: string;
+  remainingAmount?: number | string;
+  remainingDueDate?: string;
   paymentPhases?: Array<{
     phase: number;
     dueDate?: string;
@@ -249,6 +268,15 @@ const mapExhibitorData = (data: any): Exhibitor => {
     }
   }
 
+  let metadata = data.metadata || {};
+  if (typeof metadata === 'string') {
+    try {
+      metadata = JSON.parse(metadata);
+    } catch {
+      metadata = {};
+    }
+  }
+
   return {
     id: data.id || data._id,
     name: data.name || '',
@@ -267,7 +295,10 @@ const mapExhibitorData = (data: any): Exhibitor => {
     status: data.status === 'approved' ? 'active' : (data.status || 'pending'),
     originalPassword: data.originalPassword,
     createdAt: data.createdAt || new Date().toISOString(),
-    address: data.address,
+    address: data.address || '',
+    country: data.country || metadata?.country || '',
+    state: data.state || metadata?.state || '',
+    city: data.city || metadata?.city || '',
     website: data.website,
     stallDetails: stallDetails,
     stallCost: Number(data.stallCost ?? stallDetails?.stallCost ?? 0),
@@ -275,6 +306,10 @@ const mapExhibitorData = (data: any): Exhibitor => {
     discount: Number(data.discount ?? stallDetails?.discount ?? 0),
     gstAmount: Number(data.gstAmount ?? stallDetails?.gstAmount ?? 0),
     finalAmount: Number(data.finalAmount ?? stallDetails?.finalAmount ?? 0),
+    amountPaid: Number(data.amountPaid ?? stallDetails?.amountPaid ?? 0),
+    paymentDate: data.paymentDate || stallDetails?.paymentDate || '',
+    remainingAmount: Number(data.remainingAmount ?? stallDetails?.remainingAmount ?? 0),
+    remainingDueDate: data.remainingDueDate || stallDetails?.remainingDueDate || '',
     paymentPhases: data.paymentPhases || stallDetails?.paymentPhases || [],
   };
 };
@@ -384,6 +419,10 @@ export const exhibitorsAPI = {
           stallCost: data.stallCost ?? 0,
           gstPercent: data.gstPercent ?? 18,
           discount: data.discount ?? 0,
+          amountPaid: data.amountPaid ?? 0,
+          paymentDate: data.paymentDate || '',
+          remainingAmount: data.remainingAmount ?? 0,
+          remainingDueDate: data.remainingDueDate || '',
           paymentPhases: data.paymentPhases || [],
         }
       };
@@ -424,9 +463,10 @@ export const exhibitorsAPI = {
         boothNumber: data.boothNumber,
       };
 
-      // Include stallDetails if booth fields are provided
+      // Include stallDetails if booth or payment fields are provided
       if (data.boothSize || data.boothType || data.boothOpenSides || data.boothDimensions || data.boothNotes ||
-          data.stallCost !== undefined || data.discount !== undefined || data.gstPercent !== undefined || data.paymentPhases) {
+          data.stallCost !== undefined || data.discount !== undefined || data.gstPercent !== undefined ||
+          data.amountPaid !== undefined || data.paymentDate !== undefined || data.remainingDueDate !== undefined || data.paymentPhases) {
         backendData.stallDetails = {
           size: data.boothSize || '',
           type: data.boothType || '',
@@ -436,6 +476,10 @@ export const exhibitorsAPI = {
           stallCost: data.stallCost ?? 0,
           gstPercent: data.gstPercent ?? 18,
           discount: data.discount ?? 0,
+          amountPaid: data.amountPaid ?? 0,
+          paymentDate: data.paymentDate || '',
+          remainingAmount: data.remainingAmount ?? 0,
+          remainingDueDate: data.remainingDueDate || '',
           paymentPhases: data.paymentPhases || [],
         };
       }
