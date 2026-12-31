@@ -30,11 +30,10 @@ export default function VisitorRegistrationForm({
   onClose,
   companyName, // This comes from the exhibitor
 }: VisitorRegistrationFormProps) {
-  const [step, setStep] = useState<'form' | 'otp' | 'success'>('form')
+  const [step, setStep] = useState<'form' | 'success'>('form')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
-  const [resendTimer, setResendTimer] = useState(0)
   const [formData, setFormData] = useState({
     name: '',
     designation: '',
@@ -45,7 +44,6 @@ export default function VisitorRegistrationForm({
     email: '',
     mobile: '',
   })
-  const [otp, setOtp] = useState('')
   const [countries, setCountries] = useState<string[]>([])
   const [states, setStates] = useState<string[]>([])
   const [cities, setCities] = useState<string[]>([])
@@ -177,10 +175,8 @@ export default function VisitorRegistrationForm({
           email: '',
           mobile: '',
         })
-        setOtp('')
         setError('')
         setSuccessMessage('')
-        setResendTimer(0)
       }, 300)
     }
   }, [isOpen])
@@ -211,118 +207,18 @@ export default function VisitorRegistrationForm({
     return true
   }
 
-  const handleSendOtp = async (e: React.FormEvent) => {
+  const handleSubmitRegistration = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!validateForm()) {
       return
     }
 
-    // Make sure we have a company name
-
-
     setLoading(true)
     setError('')
 
     try {
-      const response = await fetch(`${API_BASE_URL}/visitors/send-otp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          name: formData.name,
-          mobile: formData.mobile,
-          company: companyName || 'Visitor'
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || 'Failed to send OTP')
-      }
-
-      setStep('otp')
-      setSuccessMessage(`Verification code sent to ${formData.email}`)
-      
-      // Start resend timer
-      setResendTimer(60)
-      const timer = setInterval(() => {
-        setResendTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(timer)
-            return 0
-          }
-          return prev - 1
-        })
-      }, 1000)
-
-    } catch (error: any) {
-      setError(error.message || 'Error sending OTP. Please try again.')
-      console.error('Error sending OTP:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleResendOtp = async () => {
-    if (resendTimer > 0) return
-
-    setLoading(true)
-    setError('')
-    setSuccessMessage('')
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/visitors/resend-otp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || 'Failed to resend OTP')
-      }
-
-      setSuccessMessage(`New verification code sent to ${formData.email}`)
-      setResendTimer(60)
-      const timer = setInterval(() => {
-        setResendTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(timer)
-            return 0
-          }
-          return prev - 1
-        })
-      }, 1000)
-
-    } catch (error: any) {
-      setError(error.message || 'Error resending OTP. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (otp.length !== 6) {
-      setError('Please enter a valid 6-digit OTP')
-      return
-    }
-
-    setLoading(true)
-    setError('')
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/visitors/verify-otp`, {
+      const response = await fetch(`${API_BASE_URL}/visitors/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
@@ -330,28 +226,24 @@ export default function VisitorRegistrationForm({
         body: JSON.stringify({
           ...formData,
           company: companyName || 'Visitor',
-          otp: otp
         }),
       })
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || data.message || 'Failed to verify OTP')
+        throw new Error(data.error || data.message || 'Failed to submit registration')
       }
 
-      // Registration successful
       setStep('success')
-      setSuccessMessage('Registration completed successfully! Check your email for confirmation.')
-      
-      // Auto close after 3 seconds
+      setSuccessMessage('Registration completed successfully!')
+
       setTimeout(() => {
         onClose()
       }, 3000)
-
     } catch (error: any) {
-      setError(error.message || 'Error verifying OTP. Please try again.')
-      console.error('Error verifying OTP:', error)
+      setError(error.message || 'Error submitting registration. Please try again.')
+      console.error('Error submitting registration:', error)
     } finally {
       setLoading(false)
     }
@@ -373,7 +265,6 @@ export default function VisitorRegistrationForm({
         <div className="flex items-center justify-between p-4 md:p-6 border-b border-slate-200 bg-white gap-2 sticky top-0 z-10">
           <h2 className="text-lg md:text-xl font-bold text-slate-900 truncate">
             {step === 'form' && 'Visitor Registration Form'}
-            {step === 'otp' && 'Email Verification'}
             {step === 'success' && 'Registration Successful!'}
           </h2>
           <button
@@ -413,7 +304,7 @@ export default function VisitorRegistrationForm({
         {/* Form Content */}
         <div className="flex-1 overflow-y-auto p-4 md:p-6">
           {step === 'form' && (
-            <form onSubmit={handleSendOtp} className="space-y-4 md:space-y-5">
+            <form onSubmit={handleSubmitRegistration} className="space-y-4 md:space-y-5">
               
               {/* Name */}
               <div>
@@ -612,9 +503,6 @@ export default function VisitorRegistrationForm({
                   className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
                   placeholder="Enter email address"
                 />
-                <p className="text-xs text-slate-500 mt-1">
-                  We'll send a verification code to this email.
-                </p>
               </div>
 
               {/* Mobile Number */}
@@ -653,94 +541,15 @@ export default function VisitorRegistrationForm({
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Sending OTP...
+                    Submitting...
                   </>
                 ) : (
-                  'Send Verification Code'
+                  'Submit Registration'
                 )}
               </button>
 
               <p className="text-xs text-center text-slate-500 mt-4">
                 By registering, you agree to our Terms & Conditions and Privacy Policy.
-              </p>
-            </form>
-          )}
-
-          {step === 'otp' && (
-            <form onSubmit={handleVerifyOtp} className="space-y-5">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <p className="text-sm text-slate-600 mb-2">
-                  We've sent a verification code to
-                </p>
-                <p className="text-sm font-medium text-slate-900 mb-4">
-                  {formData.email}
-                </p>
-                {companyName && (
-                  <p className="text-xs text-slate-500 mb-4">
-                    Registering for: <span className="font-medium">{companyName}</span>
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-900 mb-2">
-                  Verification Code <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  required
-                  disabled={loading}
-                  maxLength={6}
-                  pattern="[0-9]{6}"
-                  placeholder="Enter 6-digit code"
-                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent text-center tracking-widest text-lg disabled:bg-slate-100 disabled:cursor-not-allowed"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || otp.length !== 6}
-                className="w-full px-4 py-3 bg-[#004A96] text-white font-medium rounded hover:bg-[#003875] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm md:text-base flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Verifying...
-                  </>
-                ) : (
-                  'Verify & Complete Registration'
-                )}
-              </button>
-
-              <div className="flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => setStep('form')}
-                  disabled={loading}
-                  className="px-4 py-2.5 text-slate-900 font-medium rounded border border-slate-300 hover:bg-slate-50 transition-colors text-sm md:text-base flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Back to Form
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={loading || resendTimer > 0}
-                  className="px-4 py-2.5 text-slate-900 font-medium rounded border border-slate-300 hover:bg-slate-50 transition-colors text-sm md:text-base flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend Code'}
-                </button>
-              </div>
-
-              <p className="text-xs text-center text-slate-500 mt-4">
-                Didn't receive the code? Check your spam folder or try resending.
               </p>
             </form>
           )}
