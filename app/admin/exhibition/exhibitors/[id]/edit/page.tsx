@@ -377,9 +377,9 @@ export default function EditExhibitorPage() {
                   <option value="__manual__">Other (Add manually)</option>
                 </select>
                 {isManualSector && (
-                  <input
-                    type="text"
+                  <textarea
                     name="sector"
+                    rows={2}
                     value={formData.sector}
                     onChange={handleChange}
                     className="mt-2 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
