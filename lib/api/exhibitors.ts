@@ -126,6 +126,7 @@ export interface Exhibitor {
 
   status: string;
   originalPassword?: string;
+  metadata?: Record<string, any>;
   createdAt: string;
 
   stallDetails?: {
