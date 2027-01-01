@@ -299,6 +299,7 @@ const mapExhibitorData = (data: any): Exhibitor => {
     country: data.country || metadata?.country || '',
     state: data.state || metadata?.state || '',
     city: data.city || metadata?.city || '',
+    metadata,
     website: data.website,
     stallDetails: stallDetails,
     stallCost: Number(data.stallCost ?? stallDetails?.stallCost ?? 0),
@@ -331,6 +332,24 @@ export const exhibitorsAPI = {
       return { url: result.url, publicId: result.publicId };
     } catch (error) {
       if (axios.isAxiosError(error)) throw new Error(error.response?.data?.error || "Failed to upload company logo");
+      throw error;
+    }
+  },
+  uploadLayoutPlan: async (
+    id: string,
+    file: File,
+  ): Promise<{ url: string; publicId: string; name: string; mimeType: string }> => {
+    const form = new FormData();
+    form.append("layoutPlan", file);
+    try {
+      const response = await api.post("/exhibitors/" + id + "/layout-plan", form, { timeout: 90000 });
+      const result = response.data.data;
+      if (!response.data.success || !result?.url || !result?.publicId) {
+        throw new Error(response.data.error || "Failed to upload layout plan");
+      }
+      return result;
+    } catch (error) {
+      if (axios.isAxiosError(error)) throw new Error(error.response?.data?.error || "Failed to upload layout plan");
       throw error;
     }
   },

@@ -22,7 +22,8 @@ const navigation = [
   { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
   { name: 'Profile', href: '/dashboard/exhibitor', icon: UserIcon },
   { name: 'Invoices', href: '/dashboard/invoice', icon: DocumentTextIcon },
-  { name: 'Layout', href: '/dashboard/layout', icon: MapIcon },
+  // { name: 'Layout', href: '/dashboard/layout', icon: MapIcon },
+  { name: 'Layout Plan', href: '/dashboard/layout-plan', icon: MapIcon },
   { name: 'Stall Booked', href: '/dashboard/stall', icon: ShoppingCartIcon },
   { name: 'Application form', href: '/dashboard/application-form', icon: ClipboardDocumentListIcon },
   {
