@@ -101,6 +101,11 @@ export async function fetchExhibitorRequirementsSummary(): Promise<ExhibitorRequ
   return payload.data || [];
 }
 
+export async function fetchAllExtraRequirements(): Promise<ExtraRequirementRequest[]> {
+  const payload = await adminFetch("/extra-requirements/admin/all");
+  return Array.isArray(payload.data) ? payload.data : [];
+}
+
 export async function fetchExhibitorRequirements(exhibitorId: string): Promise<{
   exhibitor: {
     id: string;
