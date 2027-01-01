@@ -71,7 +71,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="min-h-screen flex flex-col font-parabolica">
+      <body className="min-h-screen flex flex-col font-parabolica" suppressHydrationWarning>
         <AppShell>{children}</AppShell>
       </body>
     </html>

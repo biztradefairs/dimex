@@ -24,6 +24,14 @@ import LocationFields, { type LocationValue } from "@/components/admin/LocationF
 import { toDateInputValue } from "@/lib/stallPayment";
 import ExhibitorLogo from "@/components/ExhibitorLogo";
 import { EXHIBITOR_LOGO_TYPES, validateExhibitorLogo, type UploadedExhibitorLogo } from "@/lib/exhibitorLogo";
+import {
+  EXHIBITOR_LAYOUT_PLAN_TYPES,
+  getExhibitorLayoutPlan,
+  isPdfLayoutPlan,
+  validateExhibitorLayoutPlan,
+  type ExhibitorLayoutPlanInfo,
+  type UploadedExhibitorLayoutPlan,
+} from "@/lib/exhibitorLayoutPlan";
 
 // Extend the interface to include booth size fields
 interface ExtendedCreateExhibitorData extends CreateExhibitorData {
@@ -72,12 +80,31 @@ export default function EditExhibitorPage() {
   const [uploadedLogo, setUploadedLogo] = useState<{ file: File; result: UploadedExhibitorLogo } | null>(null);
   const [uploadingLogo, setUploadingLogo] = useState(false);
 
+  const [savedLayoutPlan, setSavedLayoutPlan] = useState<ExhibitorLayoutPlanInfo | null>(null);
+  const [layoutPlanFile, setLayoutPlanFile] = useState<File | null>(null);
+  const [layoutPlanPreview, setLayoutPlanPreview] = useState("");
+  const [uploadedLayoutPlan, setUploadedLayoutPlan] = useState<{
+    file: File;
+    result: UploadedExhibitorLayoutPlan;
+  } | null>(null);
+  const [uploadingLayoutPlan, setUploadingLayoutPlan] = useState(false);
+
   useEffect(() => {
     if (!logoFile) return;
     const url = URL.createObjectURL(logoFile);
     setLogoPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [logoFile]);
+
+  useEffect(() => {
+    if (!layoutPlanFile || !layoutPlanFile.type.startsWith("image/")) {
+      setLayoutPlanPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(layoutPlanFile);
+    setLayoutPlanPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [layoutPlanFile]);
 
   const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.currentTarget.files?.[0];
@@ -87,6 +114,19 @@ export default function EditExhibitorPage() {
     if (error) { toast.error(error); return; }
     setLogoFile(file);
     setUploadedLogo(null);
+  };
+
+  const handleLayoutPlanChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    const error = validateExhibitorLayoutPlan(file);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    setLayoutPlanFile(file);
+    setUploadedLayoutPlan(null);
   };
 
 
@@ -155,6 +195,7 @@ export default function EditExhibitorPage() {
       
       if (exhibitor) {
         setSavedLogo(exhibitor.logoUrl || "");
+        setSavedLayoutPlan(getExhibitorLayoutPlan(exhibitor));
         setFormData({
           name: exhibitor.name,
           email: exhibitor.email,
@@ -240,13 +281,33 @@ export default function EditExhibitorPage() {
         updateData.password = formData.password;
       }
 
+      const nextMetadata: Record<string, unknown> = {};
+
       if (logoFile) {
         setUploadingLogo(true);
         const result = uploadedLogo?.file === logoFile
           ? uploadedLogo.result : await exhibitorsAPI.uploadLogo(id, logoFile);
         setUploadedLogo({ file: logoFile, result });
         setUploadingLogo(false);
-        updateData.metadata = { logoUrl: result.url, logoPublicId: result.publicId };
+        nextMetadata.logoUrl = result.url;
+        nextMetadata.logoPublicId = result.publicId;
+      }
+
+      if (layoutPlanFile) {
+        setUploadingLayoutPlan(true);
+        const result = uploadedLayoutPlan?.file === layoutPlanFile
+          ? uploadedLayoutPlan.result
+          : await exhibitorsAPI.uploadLayoutPlan(id, layoutPlanFile);
+        setUploadedLayoutPlan({ file: layoutPlanFile, result });
+        setUploadingLayoutPlan(false);
+        nextMetadata.layoutPlanUrl = result.url;
+        nextMetadata.layoutPlanPublicId = result.publicId;
+        nextMetadata.layoutPlanName = result.name;
+        nextMetadata.layoutPlanMimeType = result.mimeType;
+      }
+
+      if (Object.keys(nextMetadata).length > 0) {
+        updateData.metadata = nextMetadata;
       }
 
       await exhibitorsAPI.update(id, updateData);
@@ -256,6 +317,7 @@ export default function EditExhibitorPage() {
       toast.error(error.message || "Failed to update exhibitor");
     } finally {
       setUploadingLogo(false);
+      setUploadingLayoutPlan(false);
       setSaving(false);
     }
   };
@@ -607,6 +669,72 @@ export default function EditExhibitorPage() {
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                   placeholder="Any special requirements for the booth..."
                 />
+              </div>
+
+              {/* Exhibitor Layout Plan Upload */}
+              <div className="md:col-span-2">
+                <label className="block text-sm font-medium text-gray-700 mb-2">
+                  Exhibitor Layout Plan (Image or PDF)
+                </label>
+                <p className="text-xs text-gray-500 mb-3">
+                  Upload a booth/stall layout plan for this exhibitor. It will appear on the exhibitor&apos;s dashboard Layout page.
+                </p>
+                <div className="flex flex-col sm:flex-row sm:items-start gap-4">
+                  <div className="flex-1">
+                    <input
+                      type="file"
+                      onChange={handleLayoutPlanChange}
+                      className="block w-full text-sm text-gray-700 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-sm file:font-medium file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100"
+                    />
+                    <p className="mt-1 text-xs text-gray-500">
+                      All file formats supported (max 20 MB)
+                    </p>
+                    {uploadingLayoutPlan && (
+                      <p className="mt-1 text-xs text-blue-600">Uploading layout plan...</p>
+                    )}
+                    {layoutPlanFile && (
+                      <div className="mt-2 flex items-center gap-2 text-xs text-gray-700">
+                        <span>Selected: {layoutPlanFile.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLayoutPlanFile(null);
+                            setUploadedLayoutPlan(null);
+                          }}
+                          className="text-red-600 hover:underline"
+                        >
+                          Remove
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {layoutPlanPreview ? (
+                    <img
+                      src={layoutPlanPreview}
+                      alt="Layout plan preview"
+                      className="h-28 w-40 rounded-lg border border-gray-200 object-contain bg-gray-50"
+                    />
+                  ) : savedLayoutPlan ? (
+                    <div className="rounded-lg border border-gray-200 bg-gray-50 p-3 text-xs">
+                      {!isPdfLayoutPlan(savedLayoutPlan) ? (
+                        <img
+                          src={savedLayoutPlan.url}
+                          alt={savedLayoutPlan.name}
+                          className="h-24 w-36 rounded object-contain bg-white mb-2"
+                        />
+                      ) : null}
+                      <a
+                        href={savedLayoutPlan.url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="font-medium text-blue-600 hover:underline"
+                      >
+                        View current: {savedLayoutPlan.name}
+                      </a>
+                    </div>
+                  ) : null}
+                </div>
               </div>
             </div>
           </div>

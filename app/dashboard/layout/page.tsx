@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import StallMap from '@/components/stall-layout/StallMap';
 import HallButtons from '@/components/stall-layout/HallButtons';
-import { dashboardAPI, stallLayoutAPI } from '@/lib/api/exhibitors';
+import { authAPI, dashboardAPI, stallLayoutAPI } from '@/lib/api/exhibitors';
 import {
   ALL_HALLS_ID,
   BARE_RATE,
@@ -20,6 +20,11 @@ import {
   type StallLayout,
 } from '@/lib/stallLayout';
 import { calculateStallPayment, formatINR } from '@/lib/stallPayment';
+import {
+  getExhibitorLayoutPlan,
+  isPdfLayoutPlan,
+  type ExhibitorLayoutPlanInfo,
+} from '@/lib/exhibitorLayoutPlan';
 
 type StallType = 'raw-space' | 'shell-space';
 
@@ -34,6 +39,55 @@ export default function ExhibitorLayoutPage() {
   const [myId, setMyId] = useState('');
   const [discount, setDiscount] = useState(0);
   const [activeHallId, setActiveHallId] = useState(ALL_HALLS_ID);
+  const [assignedLayoutPlan, setAssignedLayoutPlan] = useState<ExhibitorLayoutPlanInfo | null>(null);
+  const [pdfPreviewUrl, setPdfPreviewUrl] = useState<string | null>(null);
+  const [downloadingPlan, setDownloadingPlan] = useState(false);
+
+  useEffect(() => {
+    if (!assignedLayoutPlan || !isPdfLayoutPlan(assignedLayoutPlan)) {
+      setPdfPreviewUrl(null);
+      return;
+    }
+    let active = true;
+    let objectUrl: string | null = null;
+    fetch(assignedLayoutPlan.url)
+      .then((res) => (res.ok ? res.blob() : Promise.reject(new Error('Failed to load PDF'))))
+      .then((blob) => {
+        if (!active) return;
+        const pdfBlob = new Blob([blob], { type: 'application/pdf' });
+        objectUrl = URL.createObjectURL(pdfBlob);
+        setPdfPreviewUrl(objectUrl);
+      })
+      .catch(() => {
+        if (active) setPdfPreviewUrl(null);
+      });
+    return () => {
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  }, [assignedLayoutPlan]);
+
+  const handleDownloadLayoutPlan = async () => {
+    if (!assignedLayoutPlan) return;
+    setDownloadingPlan(true);
+    try {
+      const res = await fetch(assignedLayoutPlan.url);
+      if (!res.ok) throw new Error('Download failed');
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = assignedLayoutPlan.name || 'layout-plan';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(assignedLayoutPlan.url, '_blank', 'noopener,noreferrer');
+    } finally {
+      setDownloadingPlan(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -52,6 +106,10 @@ export default function ExhibitorLayoutPage() {
       if (payment?.boothType === 'shell-space' || payment?.boothType === 'raw-space') {
         setStallType(payment.boothType);
       }
+    }).catch(() => {});
+
+    authAPI.getProfile().then((profile) => {
+      setAssignedLayoutPlan(getExhibitorLayoutPlan(profile));
     }).catch(() => {});
 
     stallLayoutAPI
@@ -158,6 +216,55 @@ export default function ExhibitorLayoutPage() {
         </p>
       </div>
 
+      {assignedLayoutPlan && (
+        <div className="rounded-xl border border-blue-200 bg-white p-5 shadow-sm">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-semibold text-gray-900">Your Assigned Layout Plan</h2>
+              <p className="text-xs text-gray-500">{assignedLayoutPlan.name}</p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <a
+                href={pdfPreviewUrl || assignedLayoutPlan.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              >
+                Open
+              </a>
+              <button
+                type="button"
+                onClick={() => void handleDownloadLayoutPlan()}
+                disabled={downloadingPlan}
+                className="inline-flex items-center rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-700 disabled:opacity-60"
+              >
+                {downloadingPlan ? 'Downloading...' : 'Download'}
+              </button>
+            </div>
+          </div>
+          {isPdfLayoutPlan(assignedLayoutPlan) ? (
+            pdfPreviewUrl ? (
+              <iframe
+                src={pdfPreviewUrl}
+                title={assignedLayoutPlan.name}
+                className="h-[520px] w-full rounded-lg border border-gray-200"
+              />
+            ) : (
+              <div className="flex h-[240px] items-center justify-center rounded-lg border border-dashed border-gray-300 bg-gray-50 text-sm text-gray-500">
+                Loading PDF preview...
+              </div>
+            )
+          ) : (
+            <img
+              src={assignedLayoutPlan.url}
+              alt={assignedLayoutPlan.name}
+              className="max-h-[520px] w-full rounded-lg border border-gray-200 bg-gray-50 object-contain"
+            />
+          )}
+        </div>
+      )}
+
+      {/*
       <div className="rounded-xl bg-white p-4 shadow-sm">
         <HallButtons
           halls={layout.halls}
@@ -312,6 +419,7 @@ export default function ExhibitorLayoutPage() {
           )}
         </div>
       </div>
+      */}
     </div>
   );
 }
