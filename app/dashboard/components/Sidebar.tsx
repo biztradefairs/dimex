@@ -35,7 +35,6 @@ const navigation = [
     ],
   },
   { name: 'Exhibitor Manual', href: '/dashboard/manual', icon: BookOpenIcon },
-  { name: 'Team Members', href: '/dashboard/team', icon: UserGroupIcon },
   { name: 'Visitor Registrations', href: '/dashboard/registrations', icon: ClipboardDocumentListIcon },
   { name: 'Extra Requirements', href: '/dashboard/requirements', icon: CogIcon },
 ];
