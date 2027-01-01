@@ -235,6 +235,22 @@ interface StallDetails {
   [key: string]: any;
 }
 
+function parseBoothDisplay(boothSize?: string, boothDimensions?: string) {
+  const rawSize = (boothSize || '').trim();
+  const rawDim = (boothDimensions || '').trim();
+  const match = rawSize.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+  if (match) {
+    return {
+      size: match[2].trim(),
+      dimensions: rawDim || match[1].trim(),
+    };
+  }
+  return {
+    size: rawSize,
+    dimensions: rawDim,
+  };
+}
+
 // Options
 const sectorOptions = [
   'Logistics', 'Supply Chain', 'Freight', 'Technology', 'Manufacturing',
@@ -742,10 +758,10 @@ export default function ExhibitorDashboard() {
       });
       
       if (result.success) {
-        setProfile({
-          ...profile,
-          products: [...profile.products, result.data],
-        });
+        setProfile(prev => ({
+          ...prev,
+          products: [...prev.products, result.data],
+        }));
         
         setNewProduct({
           id: '',
@@ -1174,15 +1190,15 @@ export default function ExhibitorDashboard() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
+    <div className="min-h-screen bg-slate-50">
       {/* Header */}
-      <div className="bg-white border-b sticky top-0 z-30">
+      <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200 shadow-xs sticky top-0 z-30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-bold text-gray-900">Exhibitor Dashboard</h1>
-              <p className="text-sm text-gray-500 mt-1">
-                Manage your exhibition presence and account
+              <h1 className="text-2xl font-bold text-slate-900 tracking-tight">Exhibitor Profile</h1>
+              <p className="text-sm text-slate-500 mt-0.5">
+                Manage your company profile, products, brochures, and booth details
               </p>
             </div>
             
@@ -1193,7 +1209,7 @@ export default function ExhibitorDashboard() {
                     setAboutPreview(false);
                     setIsEditing(true);
                   }}
-                  className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
+                  className="inline-flex items-center px-5 py-2.5 bg-gradient-to-r from-[#004A96] to-[#0066CC] text-white rounded-xl text-sm font-semibold hover:from-[#003875] hover:to-[#004A96] shadow-sm hover:shadow-md transition-all"
                 >
                   <Edit size={16} className="mr-2" />
                   Edit Profile
@@ -1205,7 +1221,7 @@ export default function ExhibitorDashboard() {
                       setAboutPreview(false);
                       setIsEditing(false);
                     }}
-                    className="inline-flex items-center px-4 py-2 border border-gray-300 text-gray-700 rounded-lg text-sm font-medium hover:bg-gray-50 transition-colors"
+                    className="inline-flex items-center px-4 py-2.5 border border-slate-300 bg-white text-slate-700 rounded-xl text-sm font-medium hover:bg-slate-50 transition-colors"
                   >
                     Cancel
                   </button>
@@ -1213,7 +1229,7 @@ export default function ExhibitorDashboard() {
                   <button
                     onClick={handleSaveProfile}
                     disabled={saving}
-                    className="inline-flex items-center px-4 py-2 bg-green-600 text-white rounded-lg text-sm font-medium hover:bg-green-700 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center px-5 py-2.5 bg-emerald-600 text-white rounded-xl text-sm font-semibold hover:bg-emerald-700 shadow-sm hover:shadow-md transition-all disabled:opacity-50"
                   >
                     <Save size={16} className="mr-2" />
                     {saving ? "Saving..." : "Save Changes"}
@@ -1252,33 +1268,34 @@ export default function ExhibitorDashboard() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="flex flex-col lg:flex-row gap-8">
           {/* Sidebar */}
-          <div className="lg:w-64 shrink-0">
-            <div className="bg-white rounded-xl border shadow-sm overflow-hidden sticky top-24">
+          <div className="lg:w-72 shrink-0">
+            <div className="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden sticky top-24">
               {/* Profile Summary */}
-              <div className="p-6 text-center border-b">
-                <div className="relative inline-block">
-                  <div className={`w-24 h-24 mx-auto rounded-2xl border-2 border-gray-200 flex items-center justify-center overflow-hidden ${
-                    profile.logoUrl ? '' : 'bg-gray-100'
+              <div className="h-16 bg-gradient-to-r from-[#004A96] via-[#0066CC] to-teal-500" />
+              <div className="px-6 pb-6 text-center border-b border-slate-100">
+                <div className="relative inline-block -mt-10">
+                  <div className={`w-24 h-24 mx-auto rounded-2xl border-4 border-white shadow-md flex items-center justify-center overflow-hidden ${
+                    profile.logoUrl ? 'bg-white' : 'bg-slate-100'
                   }`}>
                     {profile.logoUrl ? (
                       <img
                         src={profile.logoUrl}
                         alt={profile.companyName}
-                        className="object-contain w-full h-full"
+                        className="object-contain w-full h-full p-1"
                         onError={(e) => {
                           console.error('Logo failed to load:', profile.logoUrl);
                           e.currentTarget.style.display = 'none';
-                          e.currentTarget.parentElement?.classList.add('bg-gray-100');
+                          e.currentTarget.parentElement?.classList.add('bg-slate-100');
                         }}
                       />
                     ) : (
-                      <div className="text-3xl font-bold text-gray-400">
+                      <div className="text-3xl font-bold text-[#004A96]/70">
                         {profile.companyName ? profile.companyName.substring(0, 2).toUpperCase() : 'EX'}
                       </div>
                     )}
                   </div>
                   {isEditing && (
-                    <label className={`absolute bottom-0 right-0 w-8 h-8 bg-blue-600 rounded-full flex items-center justify-center cursor-pointer hover:bg-blue-700 transition-colors ${uploadingLogo ? 'opacity-50 cursor-wait' : ''}`}>
+                    <label className={`absolute -bottom-1 -right-1 w-8 h-8 bg-[#004A96] rounded-full border-2 border-white shadow flex items-center justify-center cursor-pointer hover:bg-[#003875] transition-colors ${uploadingLogo ? 'opacity-50 cursor-wait' : ''}`}>
                       {uploadingLogo ? (
                         <div className="animate-spin w-4 h-4 border-2 border-white border-t-transparent rounded-full"></div>
                       ) : (
@@ -1295,16 +1312,16 @@ export default function ExhibitorDashboard() {
                   )}
                 </div>
                 
-                <h3 className="font-semibold text-gray-900 mt-4">
+                <h3 className="font-bold text-slate-900 mt-3 text-base">
                   {profile.companyName || 'Your Company Name'}
                 </h3>
                 {profile.shortName && (
-                  <p className="text-sm text-gray-500">{profile.shortName}</p>
+                  <p className="text-sm text-slate-500">{profile.shortName}</p>
                 )}
                 
                 {profile.status && (
-                  <div className="mt-2">
-                    <span className={`inline-flex items-center px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(profile.status)}`}>
+                  <div className="mt-2.5">
+                    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold capitalize ${getStatusColor(profile.status)}`}>
                       {profile.status}
                     </span>
                   </div>
@@ -1312,12 +1329,11 @@ export default function ExhibitorDashboard() {
               </div>
 
               {/* Navigation Tabs */}
-              <div className="p-4">
+              <div className="p-3">
                 <div className="space-y-1">
                   {[
                     { id: 'profile', label: 'Company Profile', icon: Building2 },
                     { id: 'products', label: 'Products & Services', icon: Package, count: profile.products.length },
-                    { id: 'brands', label: 'Brands', icon: Tag, count: profile.brands.length },
                     { id: 'brochures', label: 'Brochures', icon: FileText, count: profile.brochures.length },
                     { id: 'booth', label: 'Booth Details', icon: Home, count: profile.boothNumber ? 1 : 0 },
                   ].map((tab) => {
@@ -1327,10 +1343,10 @@ export default function ExhibitorDashboard() {
                       <button
                         key={tab.id}
                         onClick={() => setActiveTab(tab.id as any)}
-                        className={`w-full flex items-center justify-between px-4 py-3 rounded-lg text-sm font-medium transition-colors ${
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-medium transition-all ${
                           isActive
-                            ? 'bg-blue-50 text-blue-700'
-                            : 'text-gray-700 hover:bg-gray-100'
+                            ? 'bg-[#E8F1F8] text-[#004A96] font-semibold shadow-xs'
+                            : 'text-slate-700 hover:bg-slate-50 hover:text-slate-900'
                         }`}
                       >
                         <div className="flex items-center gap-3">
@@ -1338,8 +1354,8 @@ export default function ExhibitorDashboard() {
                           <span>{tab.label}</span>
                         </div>
                         {tab.count !== undefined && tab.count > 0 && (
-                          <span className={`px-2 py-0.5 rounded-full text-xs ${
-                            isActive ? 'bg-blue-100 text-blue-700' : 'bg-gray-200 text-gray-700'
+                          <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${
+                            isActive ? 'bg-[#004A96] text-white' : 'bg-slate-100 text-slate-600'
                           }`}>
                             {tab.count}
                           </span>
@@ -1412,23 +1428,6 @@ export default function ExhibitorDashboard() {
                           />
                         ) : (
                           <p className="text-gray-900 py-2.5">{profile.shortName || 'Not provided'}</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Registration Number
-                        </label>
-                        {isEditing ? (
-                          <input
-                            type="text"
-                            value={profile.registrationNumber}
-                            onChange={(e) => setProfile({...profile, registrationNumber: e.target.value})}
-                            className="w-full border rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            placeholder="Company registration number"
-                          />
-                        ) : (
-                          <p className="text-gray-900 py-2.5">{profile.registrationNumber || 'Not provided'}</p>
                         )}
                       </div>
 
@@ -1610,30 +1609,7 @@ export default function ExhibitorDashboard() {
                       Exhibition Location
                     </h2>
 
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">
-                          Pavilion
-                        </label>
-                        {isEditing ? (
-                          <select
-                            value={profile.exhibition.pavilion}
-                            onChange={(e) => setProfile({
-                              ...profile,
-                              exhibition: {...profile.exhibition, pavilion: e.target.value}
-                            })}
-                            className="w-full border rounded-lg px-4 py-2.5 focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                          >
-                            <option value="">Select Pavilion</option>
-                            {pavilionOptions.map(pavilion => (
-                              <option key={pavilion} value={pavilion}>{pavilion}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <p className="text-gray-900 py-2.5">{profile.exhibition.pavilion || 'Not provided'}</p>
-                        )}
-                      </div>
-
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       <div>
                         <label className="block text-sm font-medium text-gray-700 mb-2">
                           Hall
@@ -1842,7 +1818,7 @@ export default function ExhibitorDashboard() {
                     {/* Sectors */}
                     <div className="mb-6">
                       <label className="block text-sm font-medium text-gray-700 mb-3">
-                        Business Sectors <span className="text-red-500">*</span>
+                        Product Categories <span className="text-red-500">*</span>
                       </label>
                       {isEditing ? (
                         <div className="space-y-3">
@@ -2004,7 +1980,13 @@ export default function ExhibitorDashboard() {
                             placeholder="https://linkedin.com/company/..."
                           />
                         ) : (
-                          <p className="text-gray-900 py-2.5">{profile.socialMedia.linkedin || 'Not provided'}</p>
+                          <p className="text-gray-900 py-2.5">
+                            {profile.socialMedia.linkedin ? (
+                              <a href={profile.socialMedia.linkedin.startsWith('http') ? profile.socialMedia.linkedin : `https://${profile.socialMedia.linkedin}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">
+                                {profile.socialMedia.linkedin}
+                              </a>
+                            ) : 'Not provided'}
+                          </p>
                         )}
                       </div>
 
@@ -2024,7 +2006,13 @@ export default function ExhibitorDashboard() {
                             placeholder="https://twitter.com/..."
                           />
                         ) : (
-                          <p className="text-gray-900 py-2.5">{profile.socialMedia.twitter || 'Not provided'}</p>
+                          <p className="text-gray-900 py-2.5">
+                            {profile.socialMedia.twitter ? (
+                              <a href={profile.socialMedia.twitter.startsWith('http') ? profile.socialMedia.twitter : `https://${profile.socialMedia.twitter}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">
+                                {profile.socialMedia.twitter}
+                              </a>
+                            ) : 'Not provided'}
+                          </p>
                         )}
                       </div>
 
@@ -2044,7 +2032,13 @@ export default function ExhibitorDashboard() {
                             placeholder="https://facebook.com/..."
                           />
                         ) : (
-                          <p className="text-gray-900 py-2.5">{profile.socialMedia.facebook || 'Not provided'}</p>
+                          <p className="text-gray-900 py-2.5">
+                            {profile.socialMedia.facebook ? (
+                              <a href={profile.socialMedia.facebook.startsWith('http') ? profile.socialMedia.facebook : `https://${profile.socialMedia.facebook}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">
+                                {profile.socialMedia.facebook}
+                              </a>
+                            ) : 'Not provided'}
+                          </p>
                         )}
                       </div>
 
@@ -2064,7 +2058,13 @@ export default function ExhibitorDashboard() {
                             placeholder="https://instagram.com/..."
                           />
                         ) : (
-                          <p className="text-gray-900 py-2.5">{profile.socialMedia.instagram || 'Not provided'}</p>
+                          <p className="text-gray-900 py-2.5">
+                            {profile.socialMedia.instagram ? (
+                              <a href={profile.socialMedia.instagram.startsWith('http') ? profile.socialMedia.instagram : `https://${profile.socialMedia.instagram}`} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-all">
+                                {profile.socialMedia.instagram}
+                              </a>
+                            ) : 'Not provided'}
+                          </p>
                         )}
                       </div>
                     </div>
@@ -2086,7 +2086,7 @@ export default function ExhibitorDashboard() {
                       className="inline-flex items-center px-4 py-2 bg-blue-600 text-white rounded-lg text-sm font-medium hover:bg-blue-700 transition-colors"
                     >
                       <Plus size={16} className="mr-2" />
-                      Add Product
+                      {profile.products.length > 0 ? 'Add More Products' : 'Add Product'}
                     </button>
                   </div>
 
@@ -2218,6 +2218,7 @@ export default function ExhibitorDashboard() {
 
                   {/* Products List */}
                   {profile.products && profile.products.length > 0 ? (
+                    <div className="space-y-6">
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                       {profile.products.map((product) => (
                         <div key={product.id} className="border rounded-xl p-5 hover:shadow-md transition-shadow">
@@ -2263,6 +2264,18 @@ export default function ExhibitorDashboard() {
                           </div>
                         </div>
                       ))}
+                    </div>
+
+                    <div className="flex justify-center pt-2">
+                      <button
+                        type="button"
+                        onClick={() => setShowAddProduct(true)}
+                        className="inline-flex items-center px-5 py-2.5 border-2 border-dashed border-blue-300 text-blue-700 bg-blue-50/50 hover:bg-blue-50 rounded-xl text-sm font-medium transition-colors"
+                      >
+                        <Plus size={16} className="mr-2" />
+                        Add More Products
+                      </button>
+                    </div>
                     </div>
                   ) : (
                     <div className="text-center py-12 border-2 border-dashed rounded-xl">
@@ -2592,11 +2605,11 @@ export default function ExhibitorDashboard() {
                               value={profile.boothSize || ''}
                               onChange={(e) => setProfile({...profile, boothSize: e.target.value})}
                               className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="e.g., 3m x 3m"
+                              placeholder="e.g., 9 sqm"
                             />
                           ) : (
                             <p className="text-gray-900 font-medium">
-                              {profile.boothSize || 'Not specified'}
+                              {parseBoothDisplay(profile.boothSize, profile.boothDimensions).size || 'Not specified'}
                             </p>
                           )}
                         </div>
@@ -2610,59 +2623,11 @@ export default function ExhibitorDashboard() {
                               value={profile.boothDimensions || ''}
                               onChange={(e) => setProfile({...profile, boothDimensions: e.target.value})}
                               className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                              placeholder="e.g., 3m width x 3m depth"
+                              placeholder="e.g., 3x3 m"
                             />
                           ) : (
                             <p className="text-gray-900 font-medium">
-                              {profile.boothDimensions || 'Not specified'}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Pavilion */}
-                        <div className="border-b pb-3">
-                          <label className="block text-xs text-gray-500 mb-1">Pavilion</label>
-                          {isEditing ? (
-                            <select
-                              value={profile.exhibition.pavilion || ''}
-                              onChange={(e) => setProfile({
-                                ...profile,
-                                exhibition: {...profile.exhibition, pavilion: e.target.value}
-                              })}
-                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            >
-                              <option value="">Select Pavilion</option>
-                              {pavilionOptions.map(pavilion => (
-                                <option key={pavilion} value={pavilion}>{pavilion}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            <p className="text-gray-900 font-medium">
-                              {profile.exhibition.pavilion || 'Not specified'}
-                            </p>
-                          )}
-                        </div>
-
-                        {/* Hall */}
-                        <div className="border-b pb-3">
-                          <label className="block text-xs text-gray-500 mb-1">Hall</label>
-                          {isEditing ? (
-                            <select
-                              value={profile.exhibition.hall || ''}
-                              onChange={(e) => setProfile({
-                                ...profile,
-                                exhibition: {...profile.exhibition, hall: e.target.value}
-                              })}
-                              className="w-full border rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-                            >
-                              <option value="">Select Hall</option>
-                              {hallOptions.map(hall => (
-                                <option key={hall} value={hall}>{hall}</option>
-                              ))}
-                            </select>
-                          ) : (
-                            <p className="text-gray-900 font-medium">
-                              {profile.exhibition.hall || 'Not specified'}
+                              {parseBoothDisplay(profile.boothSize, profile.boothDimensions).dimensions || 'Not specified'}
                             </p>
                           )}
                         </div>

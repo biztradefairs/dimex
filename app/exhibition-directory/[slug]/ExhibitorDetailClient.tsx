@@ -2,7 +2,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight, Globe, Eye, Download, MapPin, Building, Package, Tag, File, X, Menu, ArrowLeft, Share2, Phone, Mail, Users, Loader2, ExternalLink, MessageCircle } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Globe, Linkedin, Twitter, Facebook, Instagram, Eye, Download, MapPin, Building, Package, Tag, File, X, Menu, ArrowLeft, Share2, Phone, Mail, Users, Loader2, ExternalLink, MessageCircle } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import BlogContent from '@/components/blogs/BlogContent';
@@ -114,9 +114,9 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
     };
 
     return (
-        <div className="bg-[#F5F8FB] min-h-screen">
+        <div className="bg-slate-50 min-h-screen">
             {/* TOP NAV */}
-            <div className="bg-white border-b fixed top-0 left-0 right-0 z-50">
+            <div className="bg-white/95 backdrop-blur-sm border-b border-slate-200 shadow-xs fixed top-0 left-0 right-0 z-50">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3">
                     <div className="flex items-center justify-between">
                         {/* Mobile back button */}
@@ -267,26 +267,25 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
             )}
 
             {/* MAIN CONTENT */}
-            <div className="pt-16 lg:pt-20 pb-6">
+            <div className="pt-20 lg:pt-24 pb-12">
                 {/* COMPANY HEADER */}
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-40">
-                    <div className="bg-white rounded-2xl lg:rounded-3xl shadow-sm border overflow-hidden">
-                        <div className="p-4 sm:p-6 lg:p-8">
-                            <div className="flex flex-col lg:flex-row lg:items-center gap-6 lg:gap-10">
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
+                    <div className="bg-white rounded-2xl lg:rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+                        <div className="h-2 bg-gradient-to-r from-[#004A96] via-[#0066CC] to-teal-500" />
+                        <div className="p-6 sm:p-8 lg:p-10">
+                            <div className="flex flex-col lg:flex-row lg:items-start gap-6 lg:gap-10">
                                 {/* Logo */}
                                 <div className="flex-shrink-0">
-                                    <div className={`w-full max-w-xs mx-auto lg:mx-0 lg:w-64 lg:h-64 rounded-xl border flex items-center justify-center p-8 overflow-hidden ${getLogoColor(company.countryCode)
-                                        }`}>
+                                    <div className={`w-44 h-44 sm:w-52 sm:h-52 mx-auto lg:mx-0 lg:w-56 lg:h-56 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-center p-6 overflow-hidden ${getLogoColor(company.countryCode)}`}>
                                         {company.logo && !imageError ? (
                                             <img
                                                 src={company.logo}
                                                 alt={company.company || company.name}
                                                 className="w-full h-full object-contain"
                                                 onError={() => setImageError(true)}
-                                                onLoad={() => console.log('Logo loaded:', company.logo)}
                                             />
                                         ) : (
-                                            <div className="text-4xl sm:text-5xl lg:text-6xl font-bold text-gray-700">
+                                            <div className="text-4xl sm:text-5xl font-bold text-[#004A96]/70">
                                                 {(company.company || company.name).substring(0, 2).toUpperCase()}
                                             </div>
                                         )}
@@ -294,40 +293,39 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                 </div>
 
                                 {/* Info */}
-                                <div className="flex-1">
-                                    <div className="mb-4">
-                                        <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-gray-900 leading-tight">
-                                            {company.company || company.name}
-                                        </h1>
-                                        {company.shortName && (
-                                            <p className="text-gray-600 mt-1 text-sm sm:text-base">({company.shortName})</p>
-                                        )}
-                                        {company.name && company.name !== company.company && (
-                                            <p className="text-gray-500 mt-1 text-sm">Contact Person: {company.name}</p>
-                                        )}
-                                    </div>
+                                <div className="flex-1 min-w-0">
+                                    <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-4">
+                                        <div>
+                                            <h1 className="text-2xl sm:text-3xl lg:text-4xl font-bold text-slate-900 tracking-tight leading-tight">
+                                                {company.company || company.name}
+                                            </h1>
+                                            {company.shortName && (
+                                                <p className="text-slate-500 mt-1 text-sm sm:text-base">({company.shortName})</p>
+                                            )}
+                                            {company.name && company.name !== company.company && (
+                                                <p className="text-slate-500 mt-1.5 text-sm">Contact Person: <span className="font-medium text-slate-700">{company.name}</span></p>
+                                            )}
+                                        </div>
 
-                                    {/* Quick Info - Location and Hall */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-                                        {company.location && (
-                                            <div className="flex items-center gap-2">
-                                                <MapPin size={18} className="text-gray-500 flex-shrink-0" />
-                                                <span className="text-gray-700 truncate">{company.location}</span>
-                                            </div>
-                                        )}
-                                        <div className="flex items-center gap-2">
-                                            <Building size={18} className="text-gray-500 flex-shrink-0" />
-                                            <span className="text-gray-700">
-                                                {company.hall || 'Not specified'}
-                                            </span>
+                                        <div className="inline-flex items-center gap-2.5 bg-[#E8F1F8] border border-[#004A96]/15 px-4 py-2.5 rounded-xl shrink-0 self-start">
+                                            <span className="text-xs font-semibold uppercase tracking-wider text-[#004A96]">Stand No</span>
+                                            <span className="text-lg font-bold text-[#004A96]">{company.standNumber}</span>
                                         </div>
                                     </div>
 
-                                    {/* Stand Number */}
-                                    <div className="mb-6">
-                                        <div className="inline-flex items-center gap-3 bg-gray-50 px-4 py-3 rounded-xl">
-                                            <span className="font-semibold text-gray-900 text-lg">Stand No:</span>
-                                            <span className="text-2xl font-bold text-gray-900">{company.standNumber}</span>
+                                    {/* Quick Info - Location and Hall */}
+                                    <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5 mb-5 text-sm text-slate-600">
+                                        {company.location && (
+                                            <div className="flex items-center gap-2">
+                                                <MapPin size={16} className="text-[#004A96] flex-shrink-0" />
+                                                <span>{company.location}</span>
+                                            </div>
+                                        )}
+                                        <div className="flex items-center gap-2">
+                                            <Building size={16} className="text-teal-600 flex-shrink-0" />
+                                            <span>
+                                                Hall: <span className="font-medium text-slate-800">{company.hall || 'Not specified'}</span>
+                                            </span>
                                         </div>
                                     </div>
 
@@ -337,7 +335,7 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                             {company.sector.map((sector: string, index: number) => (
                                                 <span
                                                     key={index}
-                                                    className="bg-teal-500 text-white px-3 py-1.5 sm:px-4 sm:py-2 rounded-full text-xs sm:text-sm font-medium"
+                                                    className="bg-teal-50 text-teal-800 border border-teal-200/80 px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium"
                                                 >
                                                     {sector}
                                                 </span>
@@ -346,32 +344,81 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                     </div>
 
                                     {/* Contact & Social */}
-                                    <div className="flex flex-wrap items-center gap-4 sm:gap-6 pt-4 border-t border-gray-200">
-                                        {company.website && (
-                                            <a
-                                                href={company.website.startsWith('http') ? company.website : `https://${company.website}`}
-                                                target="_blank"
-                                                rel="noopener noreferrer"
-                                                className="inline-flex items-center gap-2 text-[#004A96] font-medium hover:text-[#003875] transition-colors"
-                                            >
-                                                <Globe size={18} />
-                                                <span className="truncate">Visit Website</span>
-                                            </a>
-                                        )}
-                                    </div>
+                                    {(company.website || company.linkedin || company.twitter || company.facebook || company.instagram) && (
+                                        <div className="flex flex-wrap items-center gap-2.5 pt-5 border-t border-slate-100">
+                                            {company.website && (
+                                                <a
+                                                    href={company.website.startsWith('http') ? company.website : `https://${company.website}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-[#004A96] hover:bg-white hover:border-[#004A96]/30 hover:shadow-xs transition-all"
+                                                >
+                                                    <Globe size={16} />
+                                                    <span>Visit Website</span>
+                                                </a>
+                                            )}
+                                            {company.linkedin && (
+                                                <a
+                                                    href={company.linkedin.startsWith('http') ? company.linkedin : `https://${company.linkedin}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label="LinkedIn"
+                                                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-[#0A66C2] hover:bg-white hover:border-[#0A66C2]/30 hover:shadow-xs transition-all"
+                                                >
+                                                    <Linkedin size={16} />
+                                                    <span>LinkedIn</span>
+                                                </a>
+                                            )}
+                                            {company.twitter && (
+                                                <a
+                                                    href={company.twitter.startsWith('http') ? company.twitter : `https://${company.twitter}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label="Twitter"
+                                                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-sky-600 hover:bg-white hover:border-sky-300 hover:shadow-xs transition-all"
+                                                >
+                                                    <Twitter size={16} />
+                                                    <span>Twitter</span>
+                                                </a>
+                                            )}
+                                            {company.facebook && (
+                                                <a
+                                                    href={company.facebook.startsWith('http') ? company.facebook : `https://${company.facebook}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label="Facebook"
+                                                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-blue-600 hover:bg-white hover:border-blue-300 hover:shadow-xs transition-all"
+                                                >
+                                                    <Facebook size={16} />
+                                                    <span>Facebook</span>
+                                                </a>
+                                            )}
+                                            {company.instagram && (
+                                                <a
+                                                    href={company.instagram.startsWith('http') ? company.instagram : `https://${company.instagram}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    aria-label="Instagram"
+                                                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-slate-200 bg-slate-50 text-sm font-medium text-pink-600 hover:bg-white hover:border-pink-300 hover:shadow-xs transition-all"
+                                                >
+                                                    <Instagram size={16} />
+                                                    <span>Instagram</span>
+                                                </a>
+                                            )}
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* TABS - Keep the same as before */}
+                {/* TABS */}
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-6">
-                    <div className="flex flex-wrap gap-2 sm:gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
                         {[
                             { id: 'about', label: 'About', icon: Building },
                             { id: 'products', label: 'Products', icon: Package },
-                            // { id: 'brands', label: 'Brands', icon: Tag },
                             { id: 'brochures', label: 'Brochures', icon: File }
                         ].map((tab) => {
                             const Icon = tab.icon;
@@ -380,24 +427,21 @@ export default function ExhibitorDetailClient({ company }: { company: Exhibition
                                 <button
                                     key={tab.id}
                                     onClick={() => setActiveTab(tab.id as any)}
-                                    className={`px-4 py-3 sm:px-6 sm:py-3 rounded-xl font-semibold border flex items-center gap-2 transition-all ${isActive
+                                    className={`px-4 py-2.5 sm:px-5 sm:py-3 rounded-xl font-semibold border flex items-center gap-2 transition-all ${isActive
                                             ? 'bg-[#004A96] text-white border-[#004A96] shadow-sm'
-                                            : 'bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400'
+                                            : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50 hover:border-slate-300'
                                         } text-sm sm:text-base`}
                                 >
-                                    <Icon size={18} className="flex-shrink-0" />
-                                    <span className={isMobile ? 'hidden sm:inline' : ''}>
-                                        {tab.label}
-                                    </span>
-                                    {isMobile && tab.label === 'About' && <span>About</span>}
+                                    <Icon size={17} className="flex-shrink-0" />
+                                    <span>{tab.label}</span>
                                 </button>
                             );
                         })}
                         <button
                             onClick={handleConnectClick}
-                            className="ml-2 px-3 sm:px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-semibold text-white bg-[#004A96] rounded-xl hover:bg-[#003875] transition-all duration-300 hover:shadow-md flex items-center gap-2"
+                            className="sm:ml-auto px-5 py-2.5 sm:py-3 text-sm font-semibold text-white bg-gradient-to-r from-[#004A96] to-[#0066CC] rounded-xl hover:from-[#003875] hover:to-[#004A96] transition-all duration-200 shadow-sm hover:shadow-md flex items-center gap-2"
                         >
-                            <MessageCircle size={14} className="sm:w-4 sm:h-4" />
+                            <MessageCircle size={17} />
                             <span>Book Appointment</span>
                         </button>
                     </div>

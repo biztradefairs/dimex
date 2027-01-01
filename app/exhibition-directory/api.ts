@@ -33,6 +33,17 @@ interface Metadata {
   about?: string;
   description?: string;
   website?: string;
+  linkedin?: string;
+  twitter?: string;
+  facebook?: string;
+  instagram?: string;
+  socialMedia?: {
+    website?: string;
+    linkedin?: string;
+    twitter?: string;
+    facebook?: string;
+    instagram?: string;
+  };
   phone?: string;
   email?: string;
   contact_name?: string;
@@ -77,6 +88,17 @@ export interface ExhibitionCompany {
   logo?: string;
   description?: string;
   website?: string;
+  linkedin?: string;
+  twitter?: string;
+  facebook?: string;
+  instagram?: string;
+  socialMedia?: {
+    website?: string;
+    linkedin?: string;
+    twitter?: string;
+    facebook?: string;
+    instagram?: string;
+  };
   email?: string;
   phone?: string;
   contactPerson?: {
@@ -330,13 +352,12 @@ export function mapExhibitionCompany(exhibitor: ExhibitionCompanyRecord): Exhibi
     description = exhibitor.description;
   }
 
-  // Get website
-  let website = '';
-  if (metadata.website) {
-    website = metadata.website;
-  } else if (exhibitor.website) {
-    website = exhibitor.website;
-  }
+  // Get website & social media
+  const website = metadata.website || metadata.socialMedia?.website || exhibitor.website || '';
+  const linkedin = metadata.linkedin || metadata.socialMedia?.linkedin || (exhibitor as { linkedin?: string }).linkedin || '';
+  const twitter = metadata.twitter || metadata.socialMedia?.twitter || (exhibitor as { twitter?: string }).twitter || '';
+  const facebook = metadata.facebook || metadata.socialMedia?.facebook || (exhibitor as { facebook?: string }).facebook || '';
+  const instagram = metadata.instagram || metadata.socialMedia?.instagram || (exhibitor as { instagram?: string }).instagram || '';
 
   // Get contact person
   let contactPerson = {
@@ -372,6 +393,17 @@ export function mapExhibitionCompany(exhibitor: ExhibitionCompanyRecord): Exhibi
     logo: logoUrl,
     description: description,
     website: website,
+    linkedin: linkedin,
+    twitter: twitter,
+    facebook: facebook,
+    instagram: instagram,
+    socialMedia: {
+      website,
+      linkedin,
+      twitter,
+      facebook,
+      instagram,
+    },
     email: exhibitor.email,
     phone: exhibitor.phone,
     contactPerson: contactPerson

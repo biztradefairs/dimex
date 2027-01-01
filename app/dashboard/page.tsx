@@ -5,7 +5,6 @@ import { useState, useEffect } from 'react';
 import EnhancedStatsCard, {
   EnhancedStatsCardProps,
 } from "./components/EnhancedStatsCard";
-import RecentActivity from "./components/RecentActivity";
 import QuickActions from "./components/QuickActions";
 import { dashboardAPI } from '@/lib/api/exhibitors';
 import { useRouter } from 'next/navigation';
@@ -15,7 +14,6 @@ import {
   MapPinIcon,
   CurrencyDollarIcon,
   DocumentCheckIcon,
-  ArrowTrendingUpIcon,
   CalendarIcon,
   SparklesIcon,
   ExclamationTriangleIcon,
@@ -26,9 +24,6 @@ import {
   PhoneIcon,
   EnvelopeIcon,
   ClockIcon,
-  MapIcon,
-  BuildingOfficeIcon,
-  TrashIcon,
 } from "@heroicons/react/24/outline";
 
 interface DashboardData {
@@ -170,24 +165,11 @@ export default function EnhancedDashboardPage() {
     return stats;
   };
 
-  // Mock event data - you can replace this with actual API data
-  const upcomingEvents = dashboardData?.event ? [
-    { id: 1, title: "Event Name", value: dashboardData.event.name, icon: BuildingOfficeIcon },
-    { id: 2, title: "Venue", value: dashboardData.event.venue, icon: MapIcon },
-    { id: 3, title: "Exhibition Day", value: dashboardData.event.exhibitionDay, icon: CalendarIcon },
-    { id: 4, title: "Dismantle Day", value: dashboardData.event.dismantleDay, icon: TrashIcon },
-  ] : [
-    { id: 1, title: "Event Name", value: "DIEMEX 2027", icon: BuildingOfficeIcon },
-    { id: 2, title: "Venue", value: "Auto Cluster Exhibition Center", icon: MapIcon },
-    { id: 3, title: "Exhibition Day", value: "24th March, 2027", icon: CalendarIcon },
-    { id: 4, title: "Dismantle Day", value: "26th March, 2027", icon: TrashIcon },
-  ];
-
   // Contact information
   const contactInfo = [
-    { id: 1, type: "Phone", value: "+91 63649 36468", icon: PhoneIcon },
-    { id: 2, type: "Email", value: "sathish@maxxmedia.in", icon: EnvelopeIcon },
-    { id: 3, type: "Hours", value: "Mon-Fri, 10M-6PM", icon: ClockIcon },
+    { id: 1, type: "Phone", value: "+91 63649 36468", href: "tel:+916364936468", icon: PhoneIcon },
+    { id: 2, type: "Email", value: "sathish@maxxmedia.in", href: "mailto:sathish@maxxmedia.in", icon: EnvelopeIcon },
+    { id: 3, type: "Hours", value: "Mon-Fri, 10AM-6PM", icon: ClockIcon },
   ];
 
   if (loading) {
@@ -297,11 +279,12 @@ export default function EnhancedDashboardPage() {
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl md:text-3xl font-bold text-gray-900">
-            Welcome back, {dashboardData.exhibitor.company}!
+            Welcome back,{" "}
+            <span className="inline-block rounded-lg bg-blue-50 px-2.5 py-0.5 text-blue-700">
+              {dashboardData.exhibitor.company}
+            </span>
+            !
           </h1>
-          <p className="text-gray-600 mt-2">
-            Here's what's happening with your exhibition today.
-          </p>
         </div>
 
       <div className="w-full max-w-md bg-white rounded-2xl shadow-md border border-gray-100 p-5">
@@ -357,101 +340,92 @@ export default function EnhancedDashboardPage() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left */}
         <div className="lg:col-span-2 space-y-6">
-          <div className="card p-6">
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
             <div className="flex items-center justify-between mb-6">
               <div>
-                <h2 className="section-title">Quick Actions</h2>
-                {/* <p className="section-subtitle">Common tasks and shortcuts</p> */}
+                <h2 className="text-lg font-semibold text-gray-900">Quick Actions</h2>
+                <p className="text-xs text-gray-500 mt-0.5">Common tasks and shortcuts</p>
               </div>
-              <SparklesIcon className="h-5 w-5 text-gray-400" />
+              <SparklesIcon className="h-5 w-5 text-blue-500" />
             </div>
             <QuickActions />
           </div>
 
-          <div className="card p-6">
-            <div className="flex items-center justify-between mb-6">
+          <div className="bg-gradient-to-br from-blue-50 via-white to-indigo-50 border border-blue-200 rounded-2xl p-6 shadow-sm">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
               <div>
-                <h2 className="section-title">Recent Activity</h2>
-            
+                <h3 className="text-lg font-semibold text-gray-900">Need Help?</h3>
+                <p className="text-sm text-gray-600 mt-1">
+                  Contact our support team for assistance with your exhibition setup.
+                </p>
               </div>
-             
             </div>
-            <RecentActivity 
-              exhibitorName={dashboardData.exhibitor.name}
-              boothNumber={dashboardData.exhibitor.boothNumber}
-              invoiceCount={dashboardData.invoices?.length || 0}
-              pendingRequirements={dashboardData.requirements?.filter(r => r.status === 'pending').length || 0}
-            />
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {contactInfo.map((contact) => (
+                <div
+                  key={contact.id}
+                  className="flex items-center gap-3 bg-white/90 border border-blue-100 rounded-xl p-4 shadow-xs hover:border-blue-300 transition-colors"
+                >
+                  <div className="p-2.5 rounded-lg bg-blue-50 text-blue-600 shrink-0">
+                    <contact.icon className="h-5 w-5" />
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-xs text-gray-500">{contact.type}</p>
+                    {contact.href ? (
+                      <a
+                        href={contact.href}
+                        className="text-sm font-semibold text-gray-900 hover:text-blue-700 truncate block"
+                      >
+                        {contact.value}
+                      </a>
+                    ) : (
+                      <p className="text-sm font-semibold text-gray-900 truncate">{contact.value}</p>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
 
         {/* Right */}
         <div className="space-y-6">
-          <div className="card p-6">
-            <h2 className="section-title mb-4">Account Summary</h2>
-            <div className="space-y-4">
-              <div className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50">
-                <UserCircleIcon className="h-5 w-5 text-blue-600" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Contact Person</p>
-                  <p className="text-xs text-gray-500">{dashboardData.exhibitor.name}</p>
+          <div className="bg-white rounded-2xl border border-gray-100 shadow-sm p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">Account Summary</h2>
+            <div className="space-y-3">
+              <div className="flex items-center gap-3 p-3.5 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors">
+                <div className="p-2 rounded-lg bg-blue-50 text-blue-600">
+                  <UserCircleIcon className="h-5 w-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900">Contact Person</p>
+                  <p className="text-xs text-gray-500 truncate">{dashboardData.exhibitor.name}</p>
                 </div>
               </div>
               
-              <div className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50">
-                <CreditCardIcon className="h-5 w-5 text-green-600" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Payment Status</p>
+              <div className="flex items-center gap-3 p-3.5 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors">
+                <div className="p-2 rounded-lg bg-green-50 text-green-600">
+                  <CreditCardIcon className="h-5 w-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900">Payment Status</p>
                   <p className="text-xs text-gray-500">
                     {dashboardData.invoices?.filter(inv => inv.status === 'paid').length || 0} of {dashboardData.invoices?.length || 0} invoices paid
                   </p>
                 </div>
               </div>
               
-              <div className="flex items-center gap-3 p-3 border rounded-lg hover:bg-gray-50">
-                <ClipboardDocumentListIcon className="h-5 w-5 text-orange-600" />
-                <div className="flex-1">
-                  <p className="text-sm font-medium">Requirements Status</p>
+              <div className="flex items-center gap-3 p-3.5 border border-gray-100 rounded-xl hover:bg-gray-50 transition-colors">
+                <div className="p-2 rounded-lg bg-orange-50 text-orange-600">
+                  <ClipboardDocumentListIcon className="h-5 w-5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium text-gray-900">Requirements Status</p>
                   <p className="text-xs text-gray-500">
                     {dashboardData.requirements?.filter(r => r.status === 'pending').length || 0} pending requirements
                   </p>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <div className="card p-6">
-            <h2 className="section-title mb-4">Event Details</h2>
-            <div className="space-y-4">
-              {upcomingEvents.map((event) => (
-                <div key={event.id} className="flex items-center gap-4 p-3 border rounded-lg hover:bg-gray-50">
-                  <event.icon className="h-5 w-5 text-gray-500" />
-                  <div className="flex-1">
-                    <p className="text-sm font-medium">{event.title}</p>
-                    <p className="text-sm text-gray-700 mt-0.5">
-                      {event.value}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <div className="bg-blue-50 border border-blue-200 rounded-xl p-6">
-            <h3 className="font-semibold mb-2">Need Help?</h3>
-            <p className="text-sm mb-4">
-              Contact our support team for assistance with your exhibition setup.
-            </p>
-            <div className="space-y-3">
-              {contactInfo.map((contact) => (
-                <div key={contact.id} className="flex items-center gap-3">
-                  <contact.icon className="h-4 w-4 text-blue-600" />
-                  <div>
-                    <p className="text-xs text-gray-600">{contact.type}</p>
-                    <p className="text-sm font-medium">{contact.value}</p>
-                  </div>
-                </div>
-              ))}
             </div>
           </div>
         </div>
