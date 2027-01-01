@@ -62,8 +62,8 @@ export default function ExhibitorRegistrationsPage() {
       }
       setError(
         isAxiosError<{ error?: string }>(err)
-          ? err.response?.data?.error || "Failed to load client registrations."
-          : "Failed to load client registrations."
+          ? err.response?.data?.error || "Failed to load visitor registrations."
+          : "Failed to load visitor registrations."
       );
     } finally {
       setLoading(false);
@@ -84,7 +84,7 @@ export default function ExhibitorRegistrationsPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Client Registrations</h1>
+          <h1 className="text-2xl font-bold text-gray-900">Visitor Registrations</h1>
           <p className="mt-1 text-sm text-gray-600">
             Visitors who submitted the Connect form for {companyName || "your company"}.
           </p>
@@ -107,7 +107,7 @@ export default function ExhibitorRegistrationsPage() {
             type="text"
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            placeholder="Search by client name, email, mobile, designation, or city..."
+            placeholder="Search by visitor name, email, mobile, designation, or city..."
             className="w-full rounded-lg border border-gray-300 py-2 pl-9 pr-3 text-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-100"
           />
         </div>
@@ -129,12 +129,12 @@ export default function ExhibitorRegistrationsPage() {
         {loading ? (
           <div className="flex items-center justify-center py-16 text-gray-500">
             <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            Loading client registrations...
+            Loading visitor registrations...
           </div>
         ) : registrations.length === 0 ? (
           <div className="py-16 text-center text-gray-500">
             <Users className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-            <p className="font-medium text-gray-700">No client registrations yet</p>
+            <p className="font-medium text-gray-700">No visitor registrations yet</p>
             <p className="mt-1 text-sm">
               When visitors click Connect on your company directory listing, their details will appear here.
             </p>
@@ -144,7 +144,7 @@ export default function ExhibitorRegistrationsPage() {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-gray-200 bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
-                  <th className="px-4 py-3 font-semibold">Client</th>
+                  <th className="px-4 py-3 font-semibold">Visitor</th>
                   <th className="px-4 py-3 font-semibold">Contact</th>
                   <th className="px-4 py-3 font-semibold">Location</th>
                   <th className="px-4 py-3 font-semibold">Registered At</th>

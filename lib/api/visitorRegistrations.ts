@@ -81,7 +81,7 @@ export async function fetchExhibitorClientRegistrations(params: {
 }): Promise<VisitorRegistrationListResponse> {
   const token = getToken(false);
   const response = await axios.get<VisitorRegistrationListResponse>(
-    `${getApiBaseUrl()}/exhibitor-dashboard/registrations`,
+    `${getApiBaseUrl()}/exhibitorDashboard/registrations`,
     {
       params: {
         page: params.page || 1,
