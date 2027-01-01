@@ -8,8 +8,10 @@ import {
   Package,
   CheckCircle,
   Clock,
+  Download,
   FileText,
   Loader2,
+  Printer,
 } from "lucide-react";
 import toast from "react-hot-toast";
 import {
@@ -25,6 +27,12 @@ const formatCurrency = (amount: number) =>
     maximumFractionDigits: 2,
   }).format(amount || 0);
 
+const formatPdfCurrency = (amount: number) =>
+  `INR ${new Intl.NumberFormat("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount || 0)}`;
+
 function isRequestPaid(request: ExtraRequirementRequest) {
   return String(request.payment?.status || "").toLowerCase() === "paid";
 }
@@ -34,6 +42,7 @@ export default function ExhibitorExtraRequirementsPage() {
   const router = useRouter();
   const exhibitorId = params.id as string;
   const [loading, setLoading] = useState(true);
+  const [downloadingPdf, setDownloadingPdf] = useState(false);
   const [paymentFilter, setPaymentFilter] = useState<"all" | "paid" | "pending">("all");
   const [data, setData] = useState<Awaited<ReturnType<typeof fetchExhibitorRequirements>> | null>(null);
 
@@ -74,11 +83,207 @@ export default function ExhibitorExtraRequirementsPage() {
     return true;
   });
 
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleDownloadPdf = async () => {
+    try {
+      setDownloadingPdf(true);
+      const { jsPDF } = await import("jspdf");
+      const doc = new jsPDF({ orientation: "portrait", unit: "mm", format: "a4" });
+      const pageWidth = doc.internal.pageSize.getWidth();
+      const pageHeight = doc.internal.pageSize.getHeight();
+      const margin = 14;
+      const contentWidth = pageWidth - margin * 2;
+      let y = 16;
+
+      const ensureSpace = (needed: number) => {
+        if (y + needed > pageHeight - 14) {
+          doc.addPage();
+          y = 16;
+        }
+      };
+
+      // Header
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(18);
+      doc.setTextColor(17, 24, 39);
+      doc.text(data.exhibitor.company || "Exhibitor", margin, y);
+      y += 6.5;
+
+      doc.setFont("helvetica", "normal");
+      doc.setFontSize(10);
+      doc.setTextColor(75, 85, 99);
+      const metaParts = [
+        data.exhibitor.name,
+        data.exhibitor.email,
+        data.exhibitor.phone,
+        data.exhibitor.booth ? `Booth ${data.exhibitor.booth}` : "",
+      ].filter(Boolean);
+      const metaLines = doc.splitTextToSize(metaParts.join("  |  "), contentWidth);
+      doc.text(metaLines, margin, y);
+      y += metaLines.length * 4.5 + 3;
+
+      doc.setFontSize(9);
+      doc.text(
+        `Extra Requirements Report  |  Filter: ${paymentFilter.toUpperCase()}  |  Generated: ${new Date().toLocaleString("en-IN")}`,
+        margin,
+        y,
+      );
+      y += 5;
+
+      doc.setDrawColor(229, 231, 235);
+      doc.line(margin, y, pageWidth - margin, y);
+      y += 7;
+
+      // Summary row
+      const summaryItems = [
+        { label: "Requests", value: String(data.summary.requestCount) },
+        { label: "Items", value: String(data.summary.itemCount) },
+        { label: "Paid", value: formatPdfCurrency(data.summary.paidAmount) },
+        { label: "Pending", value: formatPdfCurrency(data.summary.pendingAmount) },
+      ];
+      const boxW = (contentWidth - 9) / 4;
+      summaryItems.forEach((s, i) => {
+        const bx = margin + i * (boxW + 3);
+        doc.setFillColor(248, 250, 252);
+        doc.roundedRect(bx, y, boxW, 14, 1.5, 1.5, "F");
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(8);
+        doc.setTextColor(107, 114, 128);
+        doc.text(s.label, bx + 3, y + 5);
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(10);
+        doc.setTextColor(17, 24, 39);
+        doc.text(s.value, bx + 3, y + 11);
+      });
+      y += 20;
+
+      // Requests
+      if (filteredRequests.length === 0) {
+        doc.setFont("helvetica", "normal");
+        doc.setFontSize(10);
+        doc.setTextColor(107, 114, 128);
+        doc.text("No extra requirements found for the selected filter.", margin, y);
+      } else {
+        filteredRequests.forEach((req, idx) => {
+          ensureSpace(34);
+          const paid = isRequestPaid(req);
+          const submitted = req.submittedAt
+            ? new Date(req.submittedAt).toLocaleString("en-IN")
+            : "-";
+
+          doc.setFillColor(241, 245, 249);
+          doc.rect(margin, y, contentWidth, 10, "F");
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(10);
+          doc.setTextColor(17, 24, 39);
+          doc.text(`Request #${filteredRequests.length - idx}`, margin + 3, y + 6.5);
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8.5);
+          doc.setTextColor(71, 85, 105);
+          doc.text(
+            `${submitted}  |  ${paid ? "Payment received" : "Payment pending"}`,
+            pageWidth - margin - 3,
+            y + 6.5,
+            { align: "right" },
+          );
+          y += 14;
+
+          // Items header
+          doc.setFont("helvetica", "bold");
+          doc.setFontSize(8);
+          doc.setTextColor(107, 114, 128);
+          doc.text("SERVICE", margin + 2, y);
+          doc.text("DESCRIPTION", margin + 36, y);
+          doc.text("QTY", pageWidth - margin - 36, y, { align: "right" });
+          doc.text("AMOUNT", pageWidth - margin - 2, y, { align: "right" });
+          y += 2.5;
+          doc.setDrawColor(229, 231, 235);
+          doc.line(margin, y, pageWidth - margin, y);
+          y += 4.5;
+
+          const items = req.items || [];
+          if (items.length === 0) {
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(8.5);
+            doc.setTextColor(107, 114, 128);
+            doc.text("No line items stored for this request.", margin + 2, y);
+            y += 6;
+          } else {
+            for (const item of items) {
+              const descText = [item.description || "-", item.specifications || ""]
+                .filter(Boolean)
+                .join(" - ");
+              const descLines = doc.splitTextToSize(descText, contentWidth - 82);
+              const rowH = Math.max(5.5, descLines.length * 4 + 2);
+              ensureSpace(rowH + 4);
+              doc.setFont("helvetica", "bold");
+              doc.setFontSize(8.5);
+              doc.setTextColor(17, 24, 39);
+              doc.text(doc.splitTextToSize(item.type || "-", 32), margin + 2, y);
+              doc.setFont("helvetica", "normal");
+              doc.setTextColor(55, 65, 81);
+              doc.text(descLines, margin + 36, y);
+              doc.text(String(item.quantity ?? 0), pageWidth - margin - 36, y, { align: "right" });
+              doc.text(formatPdfCurrency(item.totalPrice || 0), pageWidth - margin - 2, y, {
+                align: "right",
+              });
+              y += rowH;
+            }
+          }
+
+          ensureSpace(18);
+          doc.line(margin, y, pageWidth - margin, y);
+          y += 4.5;
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8.5);
+          doc.setTextColor(55, 65, 81);
+          const leftInfo = req.payment
+            ? `Invoice: ${req.payment.invoiceNumber}  |  Method: ${req.payment.paymentMethod || "-"}  |  Status: ${paid ? "Paid" : req.payment.status}`
+            : "No invoice generated yet.";
+          doc.text(leftInfo, margin + 2, y);
+          doc.setFont("helvetica", "bold");
+          doc.setTextColor(17, 24, 39);
+          doc.text(
+            `Grand Total: ${formatPdfCurrency(req.totals.total)}`,
+            pageWidth - margin - 2,
+            y,
+            { align: "right" },
+          );
+          y += 4.5;
+          doc.setFont("helvetica", "normal");
+          doc.setFontSize(8);
+          doc.setTextColor(107, 114, 128);
+          doc.text(
+            `Services: ${formatPdfCurrency(req.totals.servicesTotal)}  |  GST: ${formatPdfCurrency(req.totals.gst)}  |  Deposit: ${formatPdfCurrency(req.totals.deposit)}`,
+            pageWidth - margin - 2,
+            y,
+            { align: "right" },
+          );
+          y += 9;
+        });
+      }
+
+      const safeCompany = (data.exhibitor.company || "exhibitor")
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-|-$/g, "");
+      doc.save(`${safeCompany}-extra-requirements.pdf`);
+      toast.success("PDF downloaded");
+    } catch (error: any) {
+      toast.error(error?.message || "Failed to generate PDF");
+    } finally {
+      setDownloadingPdf(false);
+    }
+  };
+
   return (
     <div className="p-6 max-w-6xl mx-auto">
       <button
         onClick={() => router.push("/admin/exhibition/requirements")}
-        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6"
+        className="flex items-center gap-2 text-gray-600 hover:text-gray-900 mb-6 print:hidden"
       >
         <ArrowLeft className="h-5 w-5" />
         Back to all exhibitors
@@ -92,15 +297,38 @@ export default function ExhibitorExtraRequirementsPage() {
             {data.exhibitor.booth ? ` · Booth ${data.exhibitor.booth}` : ""}
           </p>
         </div>
-        <Link
-          href={`/admin/exhibition/exhibitors/${exhibitorId}`}
-          className="inline-flex items-center px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 rounded-lg hover:bg-blue-100"
-        >
-          View exhibitor profile
-        </Link>
+        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() => void handleDownloadPdf()}
+            disabled={downloadingPdf}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-60"
+          >
+            {downloadingPdf ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <Download className="h-4 w-4" />
+            )}
+            {downloadingPdf ? "Generating PDF..." : "Download PDF"}
+          </button>
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
+          >
+            <Printer className="h-4 w-4" />
+            Print
+          </button>
+          <Link
+            href={`/admin/exhibition/exhibitors/${exhibitorId}`}
+            className="inline-flex items-center px-4 py-2 text-sm font-medium text-blue-700 bg-blue-50 rounded-lg hover:bg-blue-100"
+          >
+            View exhibitor profile
+          </Link>
+        </div>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="bg-white rounded-xl shadow-sm p-4 mb-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 print:hidden">
         <p className="text-sm text-gray-600">Filter extra requirements by payment status</p>
         <select
           value={paymentFilter}

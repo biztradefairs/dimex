@@ -73,7 +73,27 @@ const navigation: NavSection[] = [
           { name: "Exhibitors", href: "/admin/exhibition/exhibitors", icon: Briefcase },
           { name: "Company Registrations", href: "/admin/exhibition/registrations", icon: Users },
           { name: "Exhibitors Team", href: "/admin/exhibition/teams", icon: Users },
-          { name: "Extra Requirements", href: "/admin/exhibition/requirements", icon: Package },
+          {
+            name: "Extra Requirements",
+            icon: Package,
+            subItems: [
+              { name: "Overview", href: "/admin/exhibition/requirements", icon: LayoutDashboard },
+              {
+                name: "Services",
+                icon: Sofa,
+                subItems: [
+                  { name: "Electric", href: "/admin/exhibition/requirements/services/electric", icon: Power },
+                  { name: "Furniture", href: "/admin/exhibition/requirements/services/furniture", icon: Armchair },
+                  { name: "Hostess", href: "/admin/exhibition/requirements/services/hostess", icon: UserRound },
+                  { name: "Air", href: "/admin/exhibition/requirements/services/air", icon: Cable },
+                  { name: "Water", href: "/admin/exhibition/requirements/services/water", icon: Droplet },
+                  { name: "Security", href: "/admin/exhibition/requirements/services/security", icon: ShieldCheck },
+                  { name: "AV Rentals", href: "/admin/exhibition/requirements/services/av-rentals", icon: Monitor },
+                  { name: "Housekeeping", href: "/admin/exhibition/requirements/services/housekeeping", icon: Brush },
+                ],
+              },
+            ],
+          },
           { name: "Floor Plans", href: "/admin/exhibition/booths", icon: Globe },
           { name: "Layout", href: "/admin/exhibition/layout", icon: LayoutGrid },
           { name: "Manuals", href: "/admin/exhibition/manuals", icon: BookOpen },
