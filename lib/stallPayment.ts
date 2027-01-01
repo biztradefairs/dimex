@@ -23,6 +23,10 @@ export type StallPayment = {
   gstAmount: number
   afterDiscount: number
   finalAmount: number
+  amountPaid: number
+  paymentDate: string
+  remainingAmount: number
+  remainingDueDate: string
   paymentPhases: PaymentPhase[]
 }
 
@@ -41,6 +45,9 @@ export function calculateStallPayment(
     stallCost?: number | string
     discount?: number | string
     gstPercent?: number | string
+    amountPaid?: number | string
+    paymentDate?: string
+    remainingDueDate?: string
     paymentPhases?: Array<Partial<PaymentPhase>>
   } = {},
   existing: Partial<Omit<StallPayment, 'paymentPhases'>> & {
@@ -83,6 +90,11 @@ export function calculateStallPayment(
     }
   })
 
+  const amountPaid = round2(source.amountPaid ?? existing.amountPaid ?? 0)
+  const paymentDate = source.paymentDate ?? existing.paymentDate ?? ''
+  const remainingAmount = round2(Math.max(0, finalAmount - amountPaid))
+  const remainingDueDate = source.remainingDueDate ?? existing.remainingDueDate ?? ''
+
   return {
     stallCost,
     discount,
@@ -90,6 +102,10 @@ export function calculateStallPayment(
     gstAmount,
     afterDiscount,
     finalAmount,
+    amountPaid,
+    paymentDate,
+    remainingAmount,
+    remainingDueDate,
     paymentPhases,
   }
 }

@@ -1,18 +1,11 @@
 'use client';
 
-import { Suspense, useCallback, useEffect, useState } from 'react';
-import { CreditCardIcon } from '@heroicons/react/24/outline';
+import { useCallback, useEffect, useState } from 'react';
+import { CalendarDaysIcon, CheckCircleIcon, ClockIcon, CreditCardIcon } from '@heroicons/react/24/outline';
 import { dashboardAPI } from '@/lib/api/exhibitors';
 import { formatINR, formatPhaseDate, type StallPayment } from '@/lib/stallPayment';
-import StallPhaseCheckout from '@/components/StallPhaseCheckout';
 
 type PaymentData = StallPayment & { boothNumber?: string; company?: string; boothType?: string; size?: string };
-
-const statusStyles: Record<string, string> = {
-  paid: 'bg-green-50 text-green-700',
-  pending: 'bg-amber-50 text-amber-700',
-  overdue: 'bg-red-50 text-red-700',
-};
 
 export default function StallPaymentPage() {
   const [data, setData] = useState<PaymentData | null>(null);
@@ -44,12 +37,16 @@ export default function StallPaymentPage() {
     return <div className="rounded-lg bg-red-50 p-4 text-red-700">{error}</div>;
   }
 
+  const finalAmount = data?.finalAmount || 0;
+  const amountPaid = data?.amountPaid || 0;
+  const remainingAmount = data?.remainingAmount ?? Math.max(0, finalAmount - amountPaid);
+
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-gray-900">Stall Payment</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Pay the initial 30% now. The 2nd payment is due 15 days later, and the 3rd 15 days after that.
+          View your stall cost breakdown, paid amount, and remaining payment due date.
         </p>
       </div>
 
@@ -68,7 +65,7 @@ export default function StallPaymentPage() {
         </div>
         <div className="rounded-xl bg-blue-600 p-5 text-white shadow-sm">
           <p className="text-sm text-blue-100">Final Amount</p>
-          <p className="mt-2 text-2xl font-bold">{formatINR(data?.finalAmount || 0)}</p>
+          <p className="mt-2 text-2xl font-bold">{formatINR(finalAmount)}</p>
         </div>
       </div>
 
@@ -112,43 +109,49 @@ export default function StallPaymentPage() {
           </div>
           <div className="flex justify-between py-4 text-base font-semibold">
             <span className="text-gray-900">Final amount</span>
-            <span className="text-blue-700">{formatINR(data?.finalAmount || 0)}</span>
+            <span className="text-blue-700">{formatINR(finalAmount)}</span>
           </div>
         </div>
       </div>
 
       <div className="rounded-xl bg-white p-6 shadow-sm">
-        <h2 className="font-semibold text-gray-900">Payment schedule</h2>
-        <div className="mt-4 space-y-3">
-          {(data?.paymentPhases || []).map((phase) => (
-            <div key={phase.phase} className="flex flex-col gap-2 rounded-lg bg-slate-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-              <div>
-                <p className="text-sm font-medium text-gray-900">
-                  {phase.label} · {phase.percent}%
-                </p>
-                <p className="text-xs text-gray-500">Due {formatPhaseDate(phase.dueDate)}</p>
-              </div>
-              <div className="flex items-center gap-3">
-                <span className="text-sm font-semibold text-gray-900">{formatINR(phase.amount)}</span>
-                <span
-                  className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold capitalize ${
-                    statusStyles[phase.status] || statusStyles.pending
-                  }`}
-                >
-                  {phase.status}
-                </span>
-              </div>
-            </div>
-          ))}
-        </div>
-        <div className="mt-5">
-          <Suspense fallback={null}>
-            <StallPhaseCheckout
-              phases={data?.paymentPhases || []}
-              returnPath="/dashboard/payment/stall"
-              onUpdated={load}
-            />
-          </Suspense>
+        <h2 className="font-semibold text-gray-900">Payment Details</h2>
+        <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-lg bg-green-50 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-green-700">
+              <CheckCircleIcon className="h-4 w-4" />
+              Amount Paid
+            </p>
+            <p className="mt-2 text-lg font-bold text-green-800">{formatINR(amountPaid)}</p>
+          </div>
+
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+              <CalendarDaysIcon className="h-4 w-4" />
+              Payment Paid Date
+            </p>
+            <p className="mt-2 text-base font-semibold text-gray-900">
+              {data?.paymentDate ? formatPhaseDate(data.paymentDate) : 'Not recorded'}
+            </p>
+          </div>
+
+          <div className="rounded-lg bg-amber-50 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-amber-700">
+              <ClockIcon className="h-4 w-4" />
+              Remaining Amount
+            </p>
+            <p className="mt-2 text-lg font-bold text-amber-800">{formatINR(remainingAmount)}</p>
+          </div>
+
+          <div className="rounded-lg bg-slate-50 p-4">
+            <p className="flex items-center gap-1.5 text-xs font-medium text-gray-500">
+              <CalendarDaysIcon className="h-4 w-4" />
+              Remaining Amount Due Date
+            </p>
+            <p className="mt-2 text-base font-semibold text-gray-900">
+              {data?.remainingDueDate ? formatPhaseDate(data.remainingDueDate) : 'Date not set'}
+            </p>
+          </div>
         </div>
       </div>
     </div>

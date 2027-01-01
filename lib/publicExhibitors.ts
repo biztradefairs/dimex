@@ -1,13 +1,13 @@
 import 'server-only';
 import { cache } from 'react';
 import { unstable_cache } from 'next/cache';
-import { mapExhibitionCompany, type ExhibitionCompany, type ExhibitionCompanyRecord } from '@/app/exhibition-directory/api';
+import { mapExhibitionCompany, toCompanySlug, type ExhibitionCompany, type ExhibitionCompanyRecord } from '@/app/exhibition-directory/api';
 
 const backend = (process.env.NEXT_PUBLIC_API_URL || process.env.NEXT_PUBLIC_API_BASE_URL || 'https://diemex-backend.onrender.com')
   .replace(/\/+$/, '').replace(/\/api$/, '');
 const API = backend + '/api/exhibitors';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-type CompanyLink = { id: string; company: string };
+type CompanyLink = { id: string; company: string; slug: string };
 function record(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
@@ -44,7 +44,7 @@ export const fetchIndexableExhibitors = unstable_cache(async (): Promise<Company
       if (!record(item) || typeof item.id !== 'string' || !UUID.test(item.id)) throw new Error('Invalid exhibitor identifier.');
       // The public API maps database approved to frontend active.
       if (!isPublic(item.status) || typeof item.company !== 'string' || !item.company.trim()) continue;
-      companies.set(item.id, { id: item.id, company: item.company });
+      companies.set(item.id, { id: item.id, company: item.company, slug: toCompanySlug(item.company, item.id) });
     }
   }
   return [...companies.values()];
@@ -69,8 +69,11 @@ const cachedCompany = unstable_cache(async (id: string): Promise<ExhibitionCompa
 
 export const fetchPublicExhibitor = cache(async (slugOrId: string): Promise<ExhibitionCompany | null> => {
   if (UUID.test(slugOrId)) return cachedCompany(slugOrId.toLowerCase());
+  const normalized = decodeURIComponent(slugOrId).toLowerCase().trim();
   const companies = await fetchIndexableExhibitors();
-  const match = companies.find((item) => item.company.toLowerCase().replace(/\s+/g, '-') === slugOrId);
+  const match = companies.find(
+    (item) => item.slug === normalized || toCompanySlug(item.company, item.id) === normalized
+  );
   return match ? cachedCompany(match.id) : null;
 });
 

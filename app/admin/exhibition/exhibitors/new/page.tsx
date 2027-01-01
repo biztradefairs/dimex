@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Save, X, Building, User, Mail, Phone, MapPin, Key, AlertCircle, Ruler } from "lucide-react";
 import toast from "react-hot-toast";
@@ -9,6 +9,9 @@ import ExhibitorPaymentFields, {
   defaultPaymentFormValue,
   type PaymentFormValue,
 } from "@/components/admin/ExhibitorPaymentFields";
+import LocationFields, { type LocationValue } from "@/components/admin/LocationFields";
+import ExhibitorLogo from "@/components/ExhibitorLogo";
+import { EXHIBITOR_LOGO_TYPES, validateExhibitorLogo } from "@/lib/exhibitorLogo";
 
 // Update the interface to include booth size
 interface ExtendedCreateExhibitorData extends CreateExhibitorData {
@@ -38,11 +41,43 @@ export default function NewExhibitorPage() {
     status: "active",
   });
   const [payment, setPayment] = useState<PaymentFormValue>(defaultPaymentFormValue);
+  const [location, setLocation] = useState<LocationValue>({
+    country: "",
+    state: "",
+    city: "",
+    address: "",
+  });
+  const [isManualSector, setIsManualSector] = useState(false);
+  const [isManualBoothSize, setIsManualBoothSize] = useState(false);
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreview, setLogoPreview] = useState("");
   const [emailStatus, setEmailStatus] = useState<{
     sent: boolean;
     recipient: string;
     password: string;
   } | null>(null);
+
+  useEffect(() => {
+    if (!logoFile) {
+      setLogoPreview("");
+      return;
+    }
+    const url = URL.createObjectURL(logoFile);
+    setLogoPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [logoFile]);
+
+  const handleLogoChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    const error = validateExhibitorLogo(file);
+    if (error) {
+      toast.error(error);
+      return;
+    }
+    setLogoFile(file);
+  };
 
   const sectors = [
 
@@ -109,7 +144,7 @@ export default function NewExhibitorPage() {
     e.preventDefault();
     
     // Validate form
-    if (!formData.name || !formData.email || !formData.company || !formData.password) {
+    if (!formData.name || !formData.email || !formData.company || !formData.password || !formData.sector?.trim()) {
       toast.error("Please fill in all required fields");
       return;
     }
@@ -124,8 +159,13 @@ export default function NewExhibitorPage() {
 
     try {
       // Prepare data for API
-      const apiData = {
+      const apiData: ExtendedCreateExhibitorData = {
         ...formData,
+        sector: formData.sector.trim(),
+        country: location.country,
+        state: location.state,
+        city: location.city,
+        address: location.address,
         // Ensure booth size is included
         boothSize: formData.boothSize,
         boothType: formData.boothType,
@@ -135,14 +175,23 @@ export default function NewExhibitorPage() {
         stallCost: payment.stallCost,
         gstPercent: payment.gstPercent || "18",
         discount: payment.discount,
-        paymentPhases: payment.phases.map((phase, index) => ({
-          phase: index + 1,
-          dueDate: phase.dueDate,
-          status: phase.status,
-        })),
+        amountPaid: payment.amountPaid,
+        paymentDate: payment.paymentDate,
+        remainingDueDate: payment.remainingDueDate,
       };
       
       const result = await exhibitorsAPI.create(apiData);
+
+      if (logoFile && result.id) {
+        try {
+          const uploadedLogo = await exhibitorsAPI.uploadLogo(result.id, logoFile);
+          await exhibitorsAPI.update(result.id, {
+            metadata: { logoUrl: uploadedLogo.url, logoPublicId: uploadedLogo.publicId },
+          });
+        } catch (logoError: any) {
+          toast.error(logoError?.message || "Exhibitor created, but logo upload failed");
+        }
+      }
       
       // Store email status for display
       setEmailStatus({
@@ -307,6 +356,43 @@ export default function NewExhibitorPage() {
 
         {/* Form */}
         <form onSubmit={handleSubmit} className="space-y-8">
+          {/* Company Logo Card */}
+          <section className="rounded-xl border border-slate-200 bg-white p-6">
+            <h2 className="mb-1 text-lg font-semibold text-slate-900">Company logo</h2>
+            <p className="mb-5 text-sm text-slate-500">Displayed in the exhibitor list and company profile.</p>
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center">
+              <ExhibitorLogo logoUrl={logoFile ? logoPreview : ""} company={formData.company || "Company"} className="h-24 w-24" />
+              <div className="min-w-0">
+                <label htmlFor="company-logo" className="mb-2 block text-sm font-medium text-slate-700">Upload company logo</label>
+                <input
+                  id="company-logo"
+                  type="file"
+                  accept={EXHIBITOR_LOGO_TYPES.join(",")}
+                  disabled={loading}
+                  onChange={handleLogoChange}
+                  aria-describedby="company-logo-help"
+                  className="block w-full text-sm text-slate-500 file:mr-3 file:rounded-lg file:border-0 file:bg-blue-50 file:px-4 file:py-2 file:font-medium file:text-blue-700 hover:file:bg-blue-100"
+                />
+                <p id="company-logo-help" className="mt-2 text-xs text-slate-500">
+                  PNG, JPG, WEBP or GIF, up to 5 MB. Uploaded when you save changes.
+                </p>
+                {logoFile && (
+                  <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+                    <span className="text-slate-600">{logoFile.name}</span>
+                    <button
+                      type="button"
+                      disabled={loading}
+                      onClick={() => setLogoFile(null)}
+                      className="font-medium text-blue-600 hover:underline"
+                    >
+                      Cancel selection
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </section>
+
           {/* Basic Information Card */}
           <div className="bg-white rounded-xl shadow-sm p-6">
             <h2 className="text-lg font-semibold text-gray-900 mb-6 pb-4 border-b">
@@ -339,10 +425,19 @@ export default function NewExhibitorPage() {
                   Sector *
                 </label>
                 <select
-                  name="sector"
-                  required
-                  value={formData.sector}
-                  onChange={handleChange}
+                  name="sectorSelect"
+                  required={!isManualSector}
+                  value={isManualSector ? "__manual__" : formData.sector}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "__manual__") {
+                      setIsManualSector(true);
+                      setFormData((prev) => ({ ...prev, sector: "" }));
+                    } else {
+                      setIsManualSector(false);
+                      setFormData((prev) => ({ ...prev, sector: val }));
+                    }
+                  }}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 >
                   <option value="">Select a sector</option>
@@ -351,7 +446,19 @@ export default function NewExhibitorPage() {
                       {sector}
                     </option>
                   ))}
+                  <option value="__manual__">Other (Add manually)</option>
                 </select>
+                {isManualSector && (
+                  <textarea
+                    name="sector"
+                    required
+                    rows={2}
+                    value={formData.sector}
+                    onChange={handleChange}
+                    className="mt-2 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    placeholder="Enter sector manually"
+                  />
+                )}
               </div>
 
               {/* Contact Person */}
@@ -432,6 +539,8 @@ export default function NewExhibitorPage() {
               </div>
             </div>
           </div>
+
+          <LocationFields value={location} onChange={setLocation} />
 
           {/* Exhibition Details Card */}
           <div className="bg-white rounded-xl shadow-sm p-6">
@@ -514,9 +623,18 @@ export default function NewExhibitorPage() {
                   </div>
                 </label>
                 <select
-                  name="boothSize"
-                  value={formData.boothSize}
-                  onChange={handleChange}
+                  name="boothSizeSelect"
+                  value={isManualBoothSize ? "Custom" : formData.boothSize}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "Custom") {
+                      setIsManualBoothSize(true);
+                      setFormData((prev) => ({ ...prev, boothSize: "" }));
+                    } else {
+                      setIsManualBoothSize(false);
+                      setFormData((prev) => ({ ...prev, boothSize: val }));
+                    }
+                  }}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 >
                   <option value="">Select booth size</option>
@@ -526,10 +644,20 @@ export default function NewExhibitorPage() {
                     </option>
                   ))}
                 </select>
+                {isManualBoothSize && (
+                  <input
+                    type="text"
+                    name="boothSize"
+                    value={formData.boothSize}
+                    onChange={handleChange}
+                    className="mt-2 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    placeholder="Enter booth size manually (e.g., 5x5 m (25 sqm))"
+                  />
+                )}
               </div>
 
               {/* Booth Dimensions (if custom) */}
-              {formData.boothSize === "Custom" && (
+              {isManualBoothSize && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Custom Dimensions
@@ -540,7 +668,7 @@ export default function NewExhibitorPage() {
                     value={formData.boothDimensions}
                     onChange={handleChange}
                     className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
-                    placeholder="e.g., 4x5 m"
+                    placeholder="e.g., 5x5 m"
                   />
                 </div>
               )}

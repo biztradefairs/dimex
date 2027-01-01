@@ -20,6 +20,7 @@ import ExhibitorPaymentFields, {
   defaultPaymentFormValue,
   type PaymentFormValue,
 } from "@/components/admin/ExhibitorPaymentFields";
+import LocationFields, { type LocationValue } from "@/components/admin/LocationFields";
 import { toDateInputValue } from "@/lib/stallPayment";
 import ExhibitorLogo from "@/components/ExhibitorLogo";
 import { EXHIBITOR_LOGO_TYPES, validateExhibitorLogo, type UploadedExhibitorLogo } from "@/lib/exhibitorLogo";
@@ -57,6 +58,14 @@ export default function EditExhibitorPage() {
     status: "active",
   });
   const [payment, setPayment] = useState<PaymentFormValue>(defaultPaymentFormValue);
+  const [location, setLocation] = useState<LocationValue>({
+    country: "",
+    state: "",
+    city: "",
+    address: "",
+  });
+  const [isManualSector, setIsManualSector] = useState(false);
+  const [isManualBoothSize, setIsManualBoothSize] = useState(false);
   const [savedLogo, setSavedLogo] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState("");
@@ -161,15 +170,21 @@ export default function EditExhibitorPage() {
           password: "", // Don't show existing password for security
           status: exhibitor.status,
         });
-        const phases = exhibitor.paymentPhases || exhibitor.stallDetails?.paymentPhases || [];
+        setLocation({
+          country: exhibitor.country || "",
+          state: exhibitor.state || "",
+          city: exhibitor.city || "",
+          address: exhibitor.address || "",
+        });
+        setIsManualSector(Boolean(exhibitor.sector && !sectors.includes(exhibitor.sector)));
+        setIsManualBoothSize(Boolean(exhibitor.boothSize && (!boothSizes.includes(exhibitor.boothSize) || exhibitor.boothSize === "Custom")));
         setPayment({
           stallCost: String(exhibitor.stallCost ?? exhibitor.stallDetails?.stallCost ?? ""),
           gstPercent: String(exhibitor.gstPercent ?? exhibitor.stallDetails?.gstPercent ?? 18),
           discount: String(exhibitor.discount ?? exhibitor.stallDetails?.discount ?? ""),
-          phases: [0, 1, 2].map((index) => ({
-            dueDate: toDateInputValue(phases[index]?.dueDate),
-            status: (phases[index]?.status as PaymentFormValue["phases"][number]["status"]) || "pending",
-          })),
+          amountPaid: String(exhibitor.amountPaid ?? exhibitor.stallDetails?.amountPaid ?? ""),
+          paymentDate: toDateInputValue(exhibitor.paymentDate || exhibitor.stallDetails?.paymentDate),
+          remainingDueDate: toDateInputValue(exhibitor.remainingDueDate || exhibitor.stallDetails?.remainingDueDate),
         });
       } else {
         toast.error("Exhibitor not found");
@@ -208,14 +223,16 @@ export default function EditExhibitorPage() {
         boothDimensions: formData.boothDimensions,
         boothNotes: formData.boothNotes,
         status: formData.status,
+        country: location.country,
+        state: location.state,
+        city: location.city,
+        address: location.address,
         stallCost: payment.stallCost,
         gstPercent: payment.gstPercent || "18",
         discount: payment.discount,
-        paymentPhases: payment.phases.map((phase, index) => ({
-          phase: index + 1,
-          dueDate: phase.dueDate,
-          status: phase.status,
-        })),
+        amountPaid: payment.amountPaid,
+        paymentDate: payment.paymentDate,
+        remainingDueDate: payment.remainingDueDate,
       };
 
       // Only send password if admin typed a new one
@@ -337,19 +354,38 @@ export default function EditExhibitorPage() {
                   Sector
                 </label>
                 <select
-                  name="sector"
-                  value={formData.sector}
-                  onChange={handleChange}
+                  name="sectorSelect"
+                  value={isManualSector ? "__manual__" : formData.sector}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "__manual__") {
+                      setIsManualSector(true);
+                      setFormData((prev) => ({ ...prev, sector: "" }));
+                    } else {
+                      setIsManualSector(false);
+                      setFormData((prev) => ({ ...prev, sector: val }));
+                    }
+                  }}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 >
                   <option value="">Not specified</option>
-                  {formData.sector && !sectors.includes(formData.sector) && <option value={formData.sector}>{formData.sector}</option>}
                   {sectors.map((sector) => (
                     <option key={sector} value={sector}>
                       {sector}
                     </option>
                   ))}
+                  <option value="__manual__">Other (Add manually)</option>
                 </select>
+                {isManualSector && (
+                  <textarea
+                    name="sector"
+                    rows={2}
+                    value={formData.sector}
+                    onChange={handleChange}
+                    className="mt-2 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    placeholder="Enter sector manually"
+                  />
+                )}
               </div>
 
               {/* Contact Person */}
@@ -424,6 +460,8 @@ export default function EditExhibitorPage() {
               </div>
             </div>
           </div>
+
+          <LocationFields value={location} onChange={setLocation} />
 
           {/* Booth Details Card */}
           <div className="bg-white rounded-xl shadow-sm p-6">
@@ -506,23 +544,41 @@ export default function EditExhibitorPage() {
                   </div>
                 </label>
                 <select
-                  name="boothSize"
-                  value={formData.boothSize}
-                  onChange={handleChange}
+                  name="boothSizeSelect"
+                  value={isManualBoothSize ? "Custom" : formData.boothSize}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val === "Custom") {
+                      setIsManualBoothSize(true);
+                      setFormData((prev) => ({ ...prev, boothSize: "" }));
+                    } else {
+                      setIsManualBoothSize(false);
+                      setFormData((prev) => ({ ...prev, boothSize: val }));
+                    }
+                  }}
                   className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
                 >
                   <option value="">Select booth size</option>
-                  {formData.boothSize && !boothSizes.includes(formData.boothSize) && <option value={formData.boothSize}>{formData.boothSize}</option>}
                   {boothSizes.map((size) => (
                     <option key={size} value={size}>
                       {size}
                     </option>
                   ))}
                 </select>
+                {isManualBoothSize && (
+                  <input
+                    type="text"
+                    name="boothSize"
+                    value={formData.boothSize}
+                    onChange={handleChange}
+                    className="mt-2 w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent outline-none"
+                    placeholder="Enter booth size manually (e.g., 5x5 m (25 sqm))"
+                  />
+                )}
               </div>
 
               {/* Booth Dimensions (if custom) */}
-              {formData.boothSize === "Custom" && (
+              {isManualBoothSize && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Custom Dimensions

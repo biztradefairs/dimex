@@ -10,53 +10,30 @@ interface VisitorRegistrationFormProps {
   companyName?: string // This will come from the exhibitor
 }
 
-const COUNTRIES = [
-  'Afghanistan', 'Albania', 'Algeria', 'Andorra', 'Angola', 'Argentina',
-  'Armenia', 'Australia', 'Austria', 'Azerbaijan', 'Bahrain', 'Bangladesh',
-  'Belarus', 'Belgium', 'Belize', 'Benin', 'Bhutan', 'Bolivia',
-  'Bosnia and Herzegovina', 'Botswana', 'Brazil', 'Brunei', 'Bulgaria',
-  'Burkina Faso', 'Burundi', 'Cambodia', 'Cameroon', 'Canada', 'Chile',
-  'China', 'Colombia', 'Costa Rica', 'Croatia', 'Cuba', 'Cyprus',
-  'Czechia', 'Denmark', 'Djibouti', 'Dominica', 'Dominican Republic',
-  'DR Congo', 'Ecuador', 'Egypt', 'El Salvador', 'Equatorial Guinea',
-  'Eritrea', 'Estonia', 'Eswatini', 'Ethiopia', 'Fiji', 'Finland',
-  'France', 'Gabon', 'Gambia', 'Georgia', 'Germany', 'Ghana', 'Greece',
-  'Guatemala', 'Guinea', 'Guyana', 'Haiti', 'Honduras', 'Hungary',
-  'Iceland', 'India', 'Indonesia', 'Iran', 'Iraq', 'Ireland', 'Israel',
-  'Italy', 'Jamaica', 'Japan', 'Jordan', 'Kazakhstan', 'Kenya', 'Kuwait',
-  'Kyrgyzstan', 'Laos', 'Latvia', 'Lebanon', 'Lesotho', 'Liberia',
-  'Libya', 'Liechtenstein', 'Lithuania', 'Luxembourg', 'Madagascar',
-  'Malawi', 'Malaysia', 'Maldives', 'Mali', 'Malta', 'Mauritania',
-  'Mauritius', 'Mexico', 'Moldova', 'Monaco', 'Mongolia', 'Montenegro',
-  'Morocco', 'Mozambique', 'Myanmar', 'Namibia', 'Nepal', 'Netherlands',
-  'New Zealand', 'Nicaragua', 'Niger', 'Nigeria', 'North Korea',
-  'North Macedonia', 'Norway', 'Oman', 'Pakistan', 'Panama',
-  'Papua New Guinea', 'Paraguay', 'Peru', 'Philippines', 'Poland',
-  'Portugal', 'Qatar', 'Republic of the Congo', 'Romania', 'Russia',
-  'Rwanda', 'Samoa', 'San Marino', 'Saudi Arabia', 'Senegal', 'Serbia',
-  'Seychelles', 'Sierra Leone', 'Singapore', 'Slovakia', 'Slovenia',
-  'Somalia', 'South Africa', 'South Korea', 'South Sudan', 'Spain',
-  'Sri Lanka', 'Sudan', 'Suriname', 'Sweden', 'Switzerland', 'Syria',
-  'Taiwan', 'Tajikistan', 'Tanzania', 'Thailand', 'Timor-Leste', 'Togo',
-  'Tonga', 'Trinidad and Tobago', 'Tunisia', 'Turkey', 'Turkmenistan',
-  'Uganda', 'Ukraine', 'United Arab Emirates', 'United Kingdom',
-  'United States', 'Uruguay', 'Uzbekistan', 'Vanuatu', 'Vatican City',
-  'Venezuela', 'Vietnam', 'Yemen', 'Zambia', 'Zimbabwe',
-]
+const COUNTRIES_API = 'https://countriesnow.space/api/v0.1/countries/positions';
+const STATES_API = 'https://countriesnow.space/api/v0.1/countries/states';
+const CITIES_API = 'https://countriesnow.space/api/v0.1/countries/state/cities';
 
 // API Base URL
-const API_BASE_URL = 'https://diemex-backend.onrender.com/api';
+function getApiBaseUrl() {
+  const raw = (
+    process.env.NEXT_PUBLIC_API_BASE_URL ||
+    process.env.NEXT_PUBLIC_API_URL ||
+    'https://diemex-backend.onrender.com/api'
+  ).replace(/\/$/, '');
+  return raw.endsWith('/api') ? raw : `${raw}/api`;
+}
+const API_BASE_URL = getApiBaseUrl();
 
 export default function VisitorRegistrationForm({
   isOpen,
   onClose,
   companyName, // This comes from the exhibitor
 }: VisitorRegistrationFormProps) {
-  const [step, setStep] = useState<'form' | 'otp' | 'success'>('form')
+  const [step, setStep] = useState<'form' | 'success'>('form')
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [successMessage, setSuccessMessage] = useState('')
-  const [resendTimer, setResendTimer] = useState(0)
   const [formData, setFormData] = useState({
     name: '',
     designation: '',
@@ -64,11 +41,124 @@ export default function VisitorRegistrationForm({
     country: '',
     state: '',
     city: '',
-    pinCode: '',
     email: '',
     mobile: '',
   })
-  const [otp, setOtp] = useState('')
+  const [countries, setCountries] = useState<string[]>([])
+  const [states, setStates] = useState<string[]>([])
+  const [cities, setCities] = useState<string[]>([])
+  const [loadingCountries, setLoadingCountries] = useState(false)
+  const [loadingStates, setLoadingStates] = useState(false)
+  const [loadingCities, setLoadingCities] = useState(false)
+  const [countriesFailed, setCountriesFailed] = useState(false)
+  const [statesFailed, setStatesFailed] = useState(false)
+  const [citiesFailed, setCitiesFailed] = useState(false)
+
+  useEffect(() => {
+    if (!isOpen || countries.length > 0) return
+    let active = true
+    setLoadingCountries(true)
+    setCountriesFailed(false)
+    fetch(COUNTRIES_API)
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return
+        if (!json?.error && Array.isArray(json?.data)) {
+          const names = json.data
+            .map((item: { name?: string }) => item.name)
+            .filter((n: unknown): n is string => typeof n === 'string' && n.trim().length > 0)
+            .sort((a: string, b: string) => a.localeCompare(b))
+          setCountries(names)
+        } else {
+          setCountriesFailed(true)
+        }
+      })
+      .catch(() => {
+        if (active) setCountriesFailed(true)
+      })
+      .finally(() => {
+        if (active) setLoadingCountries(false)
+      })
+    return () => { active = false }
+  }, [isOpen, countries.length])
+
+  useEffect(() => {
+    if (!formData.country) {
+      setStates([])
+      setCities([])
+      return
+    }
+    let active = true
+    setLoadingStates(true)
+    setStatesFailed(false)
+    fetch(STATES_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country: formData.country }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return
+        if (!json?.error && Array.isArray(json?.data?.states)) {
+          const names = json.data.states
+            .map((s: { name?: string }) => s.name)
+            .filter((n: unknown): n is string => typeof n === 'string' && n.trim().length > 0)
+            .sort((a: string, b: string) => a.localeCompare(b))
+          setStates(names)
+        } else {
+          setStates([])
+          setStatesFailed(true)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setStates([])
+          setStatesFailed(true)
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingStates(false)
+      })
+    return () => { active = false }
+  }, [formData.country])
+
+  useEffect(() => {
+    if (!formData.country || !formData.state) {
+      setCities([])
+      return
+    }
+    let active = true
+    setLoadingCities(true)
+    setCitiesFailed(false)
+    fetch(CITIES_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ country: formData.country, state: formData.state }),
+    })
+      .then((res) => res.json())
+      .then((json) => {
+        if (!active) return
+        if (!json?.error && Array.isArray(json?.data)) {
+          const names = json.data
+            .filter((n: unknown): n is string => typeof n === 'string' && n.trim().length > 0)
+            .sort((a: string, b: string) => a.localeCompare(b))
+          setCities(names)
+        } else {
+          setCities([])
+          setCitiesFailed(true)
+        }
+      })
+      .catch(() => {
+        if (active) {
+          setCities([])
+          setCitiesFailed(true)
+        }
+      })
+      .finally(() => {
+        if (active) setLoadingCities(false)
+      })
+    return () => { active = false }
+  }, [formData.country, formData.state])
 
   // Reset form when modal closes
   useEffect(() => {
@@ -82,14 +172,11 @@ export default function VisitorRegistrationForm({
           country: '',
           state: '',
           city: '',
-          pinCode: '',
           email: '',
           mobile: '',
         })
-        setOtp('')
         setError('')
         setSuccessMessage('')
-        setResendTimer(0)
       }, 300)
     }
   }, [isOpen])
@@ -117,156 +204,46 @@ export default function VisitorRegistrationForm({
       return false
     }
 
-    // Pin code validation
-    if (formData.pinCode.length < 4) {
-      setError('Please enter a valid pin code')
-      return false
-    }
-
     return true
   }
 
-  const handleSendOtp = async (e: React.FormEvent) => {
+  const handleSubmitRegistration = async (e: React.FormEvent) => {
     e.preventDefault()
-    
+
     if (!validateForm()) {
       return
     }
 
-    // Make sure we have a company name
-
-
     setLoading(true)
     setError('')
 
     try {
-      const response = await fetch(`${API_BASE_URL}/visitors/send-otp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email,
-          name: formData.name,
-          mobile: formData.mobile,
-          company: "Visitor"  // Use the companyName from props
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || 'Failed to send OTP')
-      }
-
-      setStep('otp')
-      setSuccessMessage(`Verification code sent to ${formData.email}`)
-      
-      // Start resend timer
-      setResendTimer(60)
-      const timer = setInterval(() => {
-        setResendTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(timer)
-            return 0
-          }
-          return prev - 1
-        })
-      }, 1000)
-
-    } catch (error: any) {
-      setError(error.message || 'Error sending OTP. Please try again.')
-      console.error('Error sending OTP:', error)
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleResendOtp = async () => {
-    if (resendTimer > 0) return
-
-    setLoading(true)
-    setError('')
-    setSuccessMessage('')
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/visitors/resend-otp`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: formData.email
-        }),
-      })
-
-      const data = await response.json()
-
-      if (!response.ok) {
-        throw new Error(data.error || data.message || 'Failed to resend OTP')
-      }
-
-      setSuccessMessage(`New verification code sent to ${formData.email}`)
-      setResendTimer(60)
-      const timer = setInterval(() => {
-        setResendTimer((prev) => {
-          if (prev <= 1) {
-            clearInterval(timer)
-            return 0
-          }
-          return prev - 1
-        })
-      }, 1000)
-
-    } catch (error: any) {
-      setError(error.message || 'Error resending OTP. Please try again.')
-    } finally {
-      setLoading(false)
-    }
-  }
-
-  const handleVerifyOtp = async (e: React.FormEvent) => {
-    e.preventDefault()
-    
-    if (otp.length !== 6) {
-      setError('Please enter a valid 6-digit OTP')
-      return
-    }
-
-    setLoading(true)
-    setError('')
-
-    try {
-      const response = await fetch(`${API_BASE_URL}/visitors/verify-otp`, {
+      const response = await fetch(`${API_BASE_URL}/visitors/register`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
           ...formData,
-          //company: companyName, // Include company from props
-          otp: otp
+          company: companyName || 'Visitor',
         }),
       })
 
       const data = await response.json()
 
       if (!response.ok) {
-        throw new Error(data.error || data.message || 'Failed to verify OTP')
+        throw new Error(data.error || data.message || 'Failed to submit registration')
       }
 
-      // Registration successful
       setStep('success')
-      setSuccessMessage('Registration completed successfully! Check your email for confirmation.')
-      
-      // Auto close after 3 seconds
+      setSuccessMessage('Registration completed successfully!')
+
       setTimeout(() => {
         onClose()
       }, 3000)
-
     } catch (error: any) {
-      setError(error.message || 'Error verifying OTP. Please try again.')
-      console.error('Error verifying OTP:', error)
+      setError(error.message || 'Error submitting registration. Please try again.')
+      console.error('Error submitting registration:', error)
     } finally {
       setLoading(false)
     }
@@ -288,7 +265,6 @@ export default function VisitorRegistrationForm({
         <div className="flex items-center justify-between p-4 md:p-6 border-b border-slate-200 bg-white gap-2 sticky top-0 z-10">
           <h2 className="text-lg md:text-xl font-bold text-slate-900 truncate">
             {step === 'form' && 'Visitor Registration Form'}
-            {step === 'otp' && 'Email Verification'}
             {step === 'success' && 'Registration Successful!'}
           </h2>
           <button
@@ -328,7 +304,7 @@ export default function VisitorRegistrationForm({
         {/* Form Content */}
         <div className="flex-1 overflow-y-auto p-4 md:p-6">
           {step === 'form' && (
-            <form onSubmit={handleSendOtp} className="space-y-4 md:space-y-5">
+            <form onSubmit={handleSubmitRegistration} className="space-y-4 md:space-y-5">
               
               {/* Name */}
               <div>
@@ -381,27 +357,46 @@ export default function VisitorRegistrationForm({
                 />
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-5">
                 {/* Country */}
                 <div>
                   <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
                     Country <span className="text-red-500">*</span>
                   </label>
-                  <select
-                    name="country"
-                    value={formData.country}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent appearance-none cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
-                  >
-                    <option value="">Select Country</option>
-                    {COUNTRIES.map((country) => (
-                      <option key={country} value={country}>
-                        {country}
-                      </option>
-                    ))}
-                  </select>
+                  {countriesFailed ? (
+                    <input
+                      type="text"
+                      name="country"
+                      value={formData.country}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, country: e.target.value, state: '', city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      placeholder="Enter country"
+                    />
+                  ) : (
+                    <select
+                      name="country"
+                      value={formData.country}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, country: e.target.value, state: '', city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading || loadingCountries}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    >
+                      <option value="">{loadingCountries ? 'Loading countries...' : 'Select Country'}</option>
+                      {countries.map((country) => (
+                        <option key={country} value={country}>
+                          {country}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
 
                 {/* State */}
@@ -409,53 +404,87 @@ export default function VisitorRegistrationForm({
                   <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
                     State <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="state"
-                    value={formData.state}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Enter state"
-                  />
+                  {statesFailed || (formData.country && !loadingStates && states.length === 0) ? (
+                    <input
+                      type="text"
+                      name="state"
+                      value={formData.state}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, state: e.target.value, city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading || !formData.country}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      placeholder={formData.country ? 'Enter state' : 'Select country first'}
+                    />
+                  ) : (
+                    <select
+                      name="state"
+                      value={formData.state}
+                      onChange={(e) => {
+                        setFormData((prev) => ({ ...prev, state: e.target.value, city: '' }))
+                        setError('')
+                      }}
+                      required
+                      disabled={loading || !formData.country || loadingStates}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    >
+                      <option value="">
+                        {!formData.country
+                          ? 'Select country first'
+                          : loadingStates
+                            ? 'Loading states...'
+                            : 'Select State'}
+                      </option>
+                      {states.map((state) => (
+                        <option key={state} value={state}>
+                          {state}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
-              </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-5">
                 {/* City */}
                 <div>
                   <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
                     City <span className="text-red-500">*</span>
                   </label>
-                  <input
-                    type="text"
-                    name="city"
-                    value={formData.city}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Enter city"
-                  />
-                </div>
-
-                {/* Pin Code */}
-                <div>
-                  <label className="block text-sm font-medium text-slate-900 mb-1 md:mb-2">
-                    Pin Code / Zip Code <span className="text-red-500">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    name="pinCode"
-                    value={formData.pinCode}
-                    onChange={handleInputChange}
-                    required
-                    disabled={loading}
-                    maxLength={10}
-                    className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
-                    placeholder="Enter pin code"
-                  />
+                  {citiesFailed || (formData.state && !loadingCities && cities.length === 0) ? (
+                    <input
+                      type="text"
+                      name="city"
+                      value={formData.city}
+                      onChange={handleInputChange}
+                      required
+                      disabled={loading || !formData.state}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
+                      placeholder={formData.state ? 'Enter city' : 'Select state first'}
+                    />
+                  ) : (
+                    <select
+                      name="city"
+                      value={formData.city}
+                      onChange={handleInputChange}
+                      required
+                      disabled={loading || !formData.state || loadingCities}
+                      className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent cursor-pointer disabled:bg-slate-100 disabled:cursor-not-allowed"
+                    >
+                      <option value="">
+                        {!formData.state
+                          ? 'Select state first'
+                          : loadingCities
+                            ? 'Loading cities...'
+                            : 'Select City'}
+                      </option>
+                      {cities.map((city) => (
+                        <option key={city} value={city}>
+                          {city}
+                        </option>
+                      ))}
+                    </select>
+                  )}
                 </div>
               </div>
 
@@ -474,9 +503,6 @@ export default function VisitorRegistrationForm({
                   className="w-full px-3 py-2 md:px-4 md:py-2.5 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent disabled:bg-slate-100 disabled:cursor-not-allowed"
                   placeholder="Enter email address"
                 />
-                <p className="text-xs text-slate-500 mt-1">
-                  We'll send a verification code to this email.
-                </p>
               </div>
 
               {/* Mobile Number */}
@@ -515,94 +541,15 @@ export default function VisitorRegistrationForm({
                 {loading ? (
                   <>
                     <Loader2 className="w-4 h-4 animate-spin" />
-                    Sending OTP...
+                    Submitting...
                   </>
                 ) : (
-                  'Send Verification Code'
+                  'Submit Registration'
                 )}
               </button>
 
               <p className="text-xs text-center text-slate-500 mt-4">
                 By registering, you agree to our Terms & Conditions and Privacy Policy.
-              </p>
-            </form>
-          )}
-
-          {step === 'otp' && (
-            <form onSubmit={handleVerifyOtp} className="space-y-5">
-              <div className="text-center">
-                <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
-                  <svg className="w-8 h-8 text-slate-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
-                  </svg>
-                </div>
-                <p className="text-sm text-slate-600 mb-2">
-                  We've sent a verification code to
-                </p>
-                <p className="text-sm font-medium text-slate-900 mb-4">
-                  {formData.email}
-                </p>
-                {companyName && (
-                  <p className="text-xs text-slate-500 mb-4">
-                    Registering for: <span className="font-medium">{companyName}</span>
-                  </p>
-                )}
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-slate-900 mb-2">
-                  Verification Code <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                  required
-                  disabled={loading}
-                  maxLength={6}
-                  pattern="[0-9]{6}"
-                  placeholder="Enter 6-digit code"
-                  className="w-full px-4 py-3 bg-white border border-slate-300 rounded text-slate-900 text-sm placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent text-center tracking-widest text-lg disabled:bg-slate-100 disabled:cursor-not-allowed"
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading || otp.length !== 6}
-                className="w-full px-4 py-3 bg-[#004A96] text-white font-medium rounded hover:bg-[#003875] disabled:opacity-50 disabled:cursor-not-allowed transition-colors text-sm md:text-base flex items-center justify-center gap-2"
-              >
-                {loading ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    Verifying...
-                  </>
-                ) : (
-                  'Verify & Complete Registration'
-                )}
-              </button>
-
-              <div className="flex items-center justify-between gap-4">
-                <button
-                  type="button"
-                  onClick={() => setStep('form')}
-                  disabled={loading}
-                  className="px-4 py-2.5 text-slate-900 font-medium rounded border border-slate-300 hover:bg-slate-50 transition-colors text-sm md:text-base flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  Back to Form
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleResendOtp}
-                  disabled={loading || resendTimer > 0}
-                  className="px-4 py-2.5 text-slate-900 font-medium rounded border border-slate-300 hover:bg-slate-50 transition-colors text-sm md:text-base flex-1 disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  {resendTimer > 0 ? `Resend in ${resendTimer}s` : 'Resend Code'}
-                </button>
-              </div>
-
-              <p className="text-xs text-center text-slate-500 mt-4">
-                Didn't receive the code? Check your spam folder or try resending.
               </p>
             </form>
           )}

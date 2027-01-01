@@ -96,16 +96,7 @@ export const partners: Partner[] = [
     logo: "/images/ipm.jpg",
     link: "https://www.instagram.com/industrialproductmonitor/",
   },
-  {
-    name: "99 BUSINESS MEDIA",
-    logo: "/images/99media.png",
-    link: "https://www.99businessmedia.com",
-  },
-  {
-    name: "UDYAM PRAKASHAN",
-    logo: "/images/dhatukam.png",
-    link: "https://dhatukam.udyamprakashan.in/",
-  },
+ 
   {
     name: "Engee Tech",
     logo: "/images/engeetech.png",
@@ -173,12 +164,7 @@ export const partners: Partner[] = [
     link: "https://mechmatrix.in/",
     linkedin: "https://www.linkedin.com/company/mechmatrixnashik/",
   },
-  {
-    name: "ONEHUNDRED TECHNOLOGIES",
-    logo: "/images/onehundred-technologies.png",
-    link: "",
-    linkedin: null,
-  },
+  
   {
     name: "PRIME GRAPHITE",
     logo: "/images/prime-graphite.png",
@@ -221,6 +207,143 @@ export const partners: Partner[] = [
     link: "https://www.toolingtechnology.in/",
     linkedin: null,
   },
+  {
+    name: "RAJDHANI PROFILES",
+    logo: "/images/rajdhaniprofiles.png",
+    link: "",
+    linkedin: "https://in.linkedin.com/in/vishal-shah-313a45375",
+  },
+  {
+    name: "SUDEEP POLYMERS",
+    logo: "/images/sudeep-polymers.png",
+    link: "https://www.sudeeppolymers.com/",
+    linkedin: "https://www.linkedin.com/company/sudeep-polymers/",
+  },
+  {
+    name: "SUNWARDS TECHNOLOGIES",
+    logo: "/images/sunwards-technologies.png",
+    link: "https://www.sunwards.in/",
+    linkedin: null,
+  },
+  {
+    name: "SHREE GANESH ENTERPRISES",
+    logo: "/images/shree-ganesh-enterprises.png", 
+    link: "https://www.shreeganeshenterprises.in/",
+    linkedin: "https://www.linkedin.com/company/shree-ganesh-enterprises/",
+  },
+  {
+    name: "VENTURA ALLOY AND STEELS",
+    logo: "/images/ventura-alloy-and-steels.png",
+    link: "https://venturasteels.com/",
+    linkedin: "https://www.linkedin.com/company/venturasteels/",
+  },
+  
+   {
+    name: "99 BUSINESS MEDIA",
+    logo: "/images/99media.png",
+    link: "https://www.99businessmedia.com",
+  },
+  {
+    name: "UDYAM PRAKASHAN",
+    logo: "/images/dhatukam.png",
+    link: "https://dhatukam.udyamprakashan.in/",
+  },
+  //   {
+  //   name: "JYOTI VACUUM TECHNOLOGIES PVT LTD",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "CAD CAM PLANET PVT LTD",
+  //   logo: "",
+  //   link: "https://cadcamplanet.com/",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "ASHISH ENTERPRISES",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "STAR LASER TECH",
+  //   logo: "",
+  //   link: "https://www.starlasertechnology.in/",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "MAHEKK INDUSTRIES",
+  //   logo: "",
+  //   link: "https://www.mahekkindustries.com/",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "SHAKUR GRINDING SERVICES",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "SHRI GANESH",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "JAI GANESH",
+  //   logo: "",
+  //   link: "https://jaiganeshindustries.com/",
+  //   linkedin: "https://in.linkedin.com/company/jaiganesh-industries",
+  // },
+  // {
+  //   name: "BRAMHADEVI ENGINEERING PRODUCTS",
+  //   logo: "",
+  //   link: "https://diespares.com/",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "CHASAKI",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "BERLING MACHINES",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "GENERAL PRECISION SPINDLES PVT LTD",
+  //   logo: "",
+  //   link: "https://www.gpsspindles.com/",
+  //   linkedin: "https://www.linkedin.com/company/general-precision-spindle/",
+  // },
+  // {
+  //   name: "CHIPSTER TECHNOLOGIES",
+  //   logo: "",
+  //   link: "https://www.chipster.in/",
+  //   linkedin: "https://www.linkedin.com/company/chipstertech/",
+  // },
+  // {
+  //   name: "ALIF ENGINEERS",
+  //   logo: "",
+  //   link: "https://www.tradeindia.com/alif-engineers-28429867/",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "PRECISE3D",
+  //   logo: "",
+  //   link: "https://www.precise3dm.com/",
+  //   linkedin: null,
+  // },
+  // {
+  //   name: "DYNAMICS MOULDS R&D LLP",
+  //   logo: "",
+  //   link: "",
+  //   linkedin: null,
+  // },
 
 ]
 

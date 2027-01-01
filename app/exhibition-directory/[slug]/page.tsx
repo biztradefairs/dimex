@@ -19,7 +19,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   if (!company) notFound();
   const description = company.description?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160)
     || 'Meet ' + company.company + ' at DIEMEX, the international die and mould exhibition.';
-  return pageMeta(company.company + ' | DIEMEX Exhibitor', description, '/exhibition-directory/' + company.id);
+  return pageMeta(company.company + ' | DIEMEX Exhibitor', description, '/exhibition-directory/' + company.slug);
 }
 export default async function ExhibitorDetailPage({ params }: Props) {
   const { slug } = await params;

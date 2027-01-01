@@ -14,7 +14,7 @@ export default function ContactInformation() {
         </p>
 
         <p className="text-xl font-semibold text-black">
-          Satish
+          Sathish Andra
         </p>
 
         <p className="text-base text-black/70 mb-5">
